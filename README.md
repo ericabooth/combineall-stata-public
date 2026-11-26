@@ -16,7 +16,11 @@ Every rename is written down twice. The map CSV is the human-readable record of 
 
 ## Install
 
-From GitHub:
+```stata
+ssc install combineall
+```
+
+To install the development version from this repository instead:
 
 ```stata
 net install combineall, from("https://raw.githubusercontent.com/ericabooth/combineall-stata-public/main/") replace force

@@ -510,7 +510,7 @@ eric.a.booth@gmail.com {break}
 
 {pstd}
 Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC {break}
-elizabeth@farharbor.com {break}
+easohns@gmail.com {break}
 
 {pstd}
 combineall v1.0.0 was first released in April 2011; v2.0.0 (2026) folds in

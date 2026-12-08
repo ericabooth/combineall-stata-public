@@ -663,6 +663,18 @@ capture combineall using "$T/out/nohd", cmethod(append) directory("$T/nohd") ///
     map("$T/nohd/map_nohdr.csv") replace
 assert _rc == 198
 erase "$T/nohd/map_nohdr.csv"
+* map() with tostring: the stamped year stays numeric and the run finishes
+file open fh using "$T/map_ok.csv", write replace
+file write fh "oldname,newname,firstyear,lastyear" _n
+file write fh "price_usd,price,2020," _n
+file close fh
+combineall using "$T/out/nohd_ts", cmethod(append) directory("$T/nohd") ///
+    map("$T/map_ok.csv") tostring replace
+use "$T/out/nohd_ts.dta", clear
+confirm numeric variable year
+confirm string variable price
+assert year == 2020
+erase "$T/map_ok.csv"
 capture mkdir "$T/emp"
 file open fh using "$T/emp/e_2020.csv", write replace
 file write fh "name,place" _n

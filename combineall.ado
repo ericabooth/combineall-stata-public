@@ -20,7 +20,9 @@
 *! printed as plain text instead of a {browse} link.
 *! v2.0.4: a delimited file or map() file with a header row and no data rows
 *! no longer stops in the stray-quote check with a Mata conformability error
-*! (r(3200)); a map() file without its header row again stops with r(198).
+*! (r(3200)); a map() file without its header row again stops with r(198);
+*! with map() and tostring, the stamped year stays numeric (it was made a
+*! string, and the harmonization table then stopped with r(109)).
 
 cap program drop combineall
 program define combineall, rclass
@@ -358,6 +360,8 @@ preserve
 		if `"`tostring'"' == "tostring" {
 			qui ds
 			foreach tsf in `r(varlist)' {
+				* v2.0.4: the year that map() stamps stays numeric
+				if `"`map'"' != "" & "`tsf'" == "year" continue
 				qui  cap tostring `tsf', force replace u
 				}
 			}

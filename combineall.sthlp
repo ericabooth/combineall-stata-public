@@ -77,7 +77,8 @@ extension), Excel files ({cmd:xlsx}/{cmd:xls}), and XML files are first
 converted to {cmd:.dta}; native {cmd:.dta} files are used directly.  The
 files are then combined by {help append}, {help merge}, or {help joinby},
 or simply converted and left in place with {cmd:cmethod(convertonly)}.
-The engine dates to 2011 (v1.0.0) and its option set is unchanged.
+The engine dates to 2011 (v1.0.0); its option set is unchanged apart from
+{opt strictquotes} (v2.0.2).
 
 {pstd}
 v2.0.0 adds a harmonization layer for stacking yearly file releases, active
@@ -114,8 +115,11 @@ converts each file to {cmd:.dta} in {cmd:directory()} and combines nothing.
 {phang}
 {opt directory(path)} names the folder containing the input files.  The
 default is the current working directory.  The output {cmd:using} file is
-excluded from the input list by name, so an output saved inside
-{cmd:directory()} is not re-consumed on a second run.
+excluded from the input list by name: any input file whose name, without
+its extension, matches the {cmd:using} file's name is skipped, whatever
+folder the output is in.  So an output saved inside {cmd:directory()} is
+not re-consumed on a second run, but an output named after one of the
+inputs leaves that input out.
 
 {phang}
 {opt replace} overwrites the {cmd:using} output file.  Without it,
@@ -123,8 +127,10 @@ excluded from the input list by name, so an output saved inside
 
 {phang}
 {opt keepconverted} keeps the intermediate converted {cmd:.dta} copies
-(named {it:prefix}{c 39}{it:filestem}{c 39}{it:suffix}{cmd:.dta}) after
-combining.  Without it they are deleted once combined.
+(named {it:prefix}{it:filestem}{it:suffix}{cmd:.dta}) after
+combining.  Without it they are deleted once combined, except under
+{cmd:filetype(dta)}, where they are always kept; with no {cmd:prefix()}
+or {cmd:suffix()} there, the copies are the source files themselves.
 {cmd:cmethod(convertonly)} implies {cmd:keepconverted}; in v1.0.0 the two
 had to be specified together.
 
@@ -148,6 +154,11 @@ file; see {help combineall##remarks:Remarks and limits}.
 {phang}
 Any other option legal for {help append}, {help merge}, or {help joinby}
 passes through, for example {cmd:unmatched(both)} for {cmd:joinby}.
+Option names that {cmd:combineall} uses itself are not passed on: {cmd:replace}
+always means overwrite the {cmd:using} output, so {cmd:merge}'s
+{cmd:update replace} reaches {help merge} as {cmd:update} alone.  Each file
+is merged onto an empty seed, so {cmd:merge}'s {cmd:keep(match)} leaves no
+rows; filter on the {cmd:_}{it:filestem} match variables afterward instead.
 
 {dlgtab:file-handling options}
 
@@ -476,8 +487,8 @@ Convert keys to string in the sources, or combine with
 {pstd}
 {bf:joinby needs unmatched(both).}  Because the seed master matches
 nothing, a plain {cmd:joinby} drops everything.  Pass
-{cmd:unmatched(both)} (as the 2011 examples did) and drop the seed
-artifacts you do not want.
+{cmd:unmatched(both)} (as the 2011 examples did); {cmd:combineall} removes
+the seed row itself before saving.
 
 {pstd}
 {bf:filetype(dta) can rewrite sources in place.}  With {cmd:filetype(dta)}

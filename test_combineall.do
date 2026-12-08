@@ -1,4 +1,4 @@
-* test_combineall.do -- test battery for combineall v2.0.3
+* test_combineall.do -- test battery for combineall v2.0.4
 * Run:  stata-mp -b do test_combineall.do ["/path/to/pkg" ["/work/dir"]]
 *   arg 1: folder holding combineall.ado (default: the working directory
 *          when it holds combineall.ado, else found on the adopath)
@@ -647,10 +647,36 @@ assert strpos(`"`r(output)'"', "//") == 0
 confirm file "$T/hdr/combineall_output.dta"
 
 * ------------------------------------------------------------------ *
+* 10i. v2.0.4: no data rows. A map without its header row reads as  *
+*      a header alone; it must stop with r(198), not r(3200). A CSV  *
+*      with a header and no rows converts to an empty dataset.       *
+* ------------------------------------------------------------------ *
+capture mkdir "$T/nohd"
+clear
+set obs 2
+generate price_usd = _n
+export delimited using "$T/nohd/c_2020.csv", replace
+file open fh using "$T/nohd/map_nohdr.csv", write replace
+file write fh "price_usd,price,2020," _n
+file close fh
+capture combineall using "$T/out/nohd", cmethod(append) directory("$T/nohd") ///
+    map("$T/nohd/map_nohdr.csv") replace
+assert _rc == 198
+erase "$T/nohd/map_nohdr.csv"
+capture mkdir "$T/emp"
+file open fh using "$T/emp/e_2020.csv", write replace
+file write fh "name,place" _n
+file close fh
+combineall using "$T/out/emp", cmethod(convertonly) directory("$T/emp") filetype(csv)
+use "$T/emp/e_2020.dta", clear
+assert _N == 0
+confirm variable name place
+
+* ------------------------------------------------------------------ *
 * 11. Clean up the scratch tree                                       *
 * ------------------------------------------------------------------ *
 clear
-foreach sub in conv dtaapp data pos mrg out bad tok tok2 ts ml sq both tab k2 hdr hdrn {
+foreach sub in conv dtaapp data pos mrg out bad tok tok2 ts ml sq both tab k2 hdr hdrn nohd emp {
     local stale : dir "$T/`sub'" files "*"
     foreach f of local stale {
         erase "$T/`sub'/`f'"

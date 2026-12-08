@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 2.0.3  09nov2026}{...}
+{* *! version 2.0.4  08dec2026}{...}
 {viewerjumpto "Syntax" "combineall##syntax"}{...}
 {viewerjumpto "Description" "combineall##description"}{...}
 {viewerjumpto "Engine options" "combineall##engine"}{...}
@@ -9,7 +9,7 @@
 {viewerjumpto "Examples" "combineall##examples"}{...}
 {viewerjumpto "Remarks and limits" "combineall##remarks"}{...}
 {hline}
-help for {hi:combineall}{right:v2.0.3}
+help for {hi:combineall}{right:v2.0.4}
 {hline}
 
 {title:Title}

@@ -1,5 +1,5 @@
 *! combineall - Stata module to combine (append, merge, or joinby) or convert all files (.dta, ASCII, or Excel) in a directory
-*! v2.0.3 09nov2026 Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
+*! v2.0.4 08dec2026 Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
 *!                  Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC <easohns@gmail.com>
 *! first released 2011 (v1.0.0, April 2011, Eric A. Booth)
 *! v2.0.0 modernizes the 2011 engine (version 16 floor; import delimited and
@@ -18,6 +18,9 @@
 *! documented abbreviation rep for replace works; the default output path has
 *! no doubled slash when directory() ends in /; the converted-files folder is
 *! printed as plain text instead of a {browse} link.
+*! v2.0.4: a delimited file or map() file with a header row and no data rows
+*! no longer stops in the stray-quote check with a Mata conformability error
+*! (r(3200)); a map() file without its header row again stops with r(198).
 
 cap program drop combineall
 program define combineall, rclass
@@ -613,6 +616,9 @@ void _cmb_qgscan(string scalar fname, string scalar dl)
 
 	st_local("qg_ml", "0")
 	st_local("qg_hit", "0")
+	// no rows (a header-only file): nothing to scan, and strpos() on an
+	// empty column is a conformability error
+	if (st_nobs() == 0) return
 	k = st_nvar()
 	bestr = bestj = .
 	found = 0

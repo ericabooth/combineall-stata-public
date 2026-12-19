@@ -49,7 +49,7 @@ optional, so a bare {cmd:combineall} is legal: it converts every
 
 {syntab:file handling}
 {synopt :{cmdab:file:type(}{it:ext}{cmd:)}}extension of the input files: {cmd:csv} (default), {cmd:dta}, {cmd:txt}, {cmd:xlsx}, {cmd:xls}, {cmd:xml}, or any text extension{p_end}
-{synopt :{cmdab:fileid:(}{it:newvar}{cmd:)}}create {it:newvar} holding each observation's source filename{p_end}
+{synopt :{cmdab:fileid:(}{it:newvar}{cmd:)}}create {it:newvar} containing each observation's source filename{p_end}
 {synopt :{cmdab:delim:iter(}{it:char}{cmd:)}}{cmd:comma} (default), {cmd:tab}, or a delimiter character such as {cmd:";"}{p_end}
 {synopt :{cmdab:strictq:uotes}}skip the stray-quote rule: keep strict quote binding, no fallback{p_end}
 {synopt :{cmdab:pre:fix(}{it:string}{cmd:)}}{it:string} added to the beginning of each converted filename{p_end}
@@ -93,9 +93,9 @@ and appends everything into one harmonized panel.
 {pstd}
 Under {cmd:map()}, every rename is written down twice.  The map CSV is the
 human-readable record of the harmonization decisions, and each renamed
-variable carries a {help char:characteristic},
+variable has a {help char:characteristic},
 {cmd:char} {it:varname}{cmd:[source]}, recording the original name, source
-file, and year, so the panel documents its own provenance.  After stacking,
+file, and year, so the provenance is stored in the panel itself.  After stacking,
 {cmd:combineall} prints a harmonization table (each final variable by the
 years in which it has data) and lists any file where a mapped {it:oldname}
 covered by the window was absent.  That absence is a report, not an error,
@@ -123,7 +123,7 @@ inputs leaves that input out.
 
 {phang}
 {opt replace} overwrites the {cmd:using} output file.  Without it,
-{cmd:combineall} refuses to overwrite an existing output (error 198).
+{cmd:combineall} does not overwrite an existing output; it stops with error 198.
 
 {phang}
 {opt keepconverted} keeps the intermediate converted {cmd:.dta} copies
@@ -169,9 +169,9 @@ unrecognized extension are read with {help import delimited}
 ({cmd:bindquote(strict)}, so a quoted field that contains a line break,
 such as a free-text survey answer, stays in one cell; v2.0.1 and earlier
 split such a field into extra rows; see {opt strictquotes} for the
-stray-quote rule).  The first row holds variable names when some column
-below it holds numbers.  When every column is text, {help import delimited}
-cannot tell names from data on its own; {cmd:combineall} then uses the first
+stray-quote rule).  The first row is read as variable names when some column
+below it contains numbers.  When every column is text, {help import delimited}
+cannot distinguish names from data on its own; {cmd:combineall} then uses the first
 row as variable names when every cell of that row is non-blank text that is
 not a number (v2.0.2 and earlier named such columns {cmd:v1}, {cmd:v2}, ...
 and kept the header as the first observation).  A text file with no header
@@ -209,19 +209,19 @@ o  If no string cell contains a line break, the strict result is kept.  The
 file is read once and nothing is printed.{p_end}
 {p 8 10 2}
 o  Otherwise each cell that contains a line break is split at its line
-breaks.  A line after the first {it:looks like a data row} when it holds at
+breaks.  A line after the first {it:looks like a data row} when it contains at
 least {it:k}-1 delimiters, where {it:k} is the number of columns of the strict
 read and the delimiter is the one set by {opt delimiter()}.  When {it:k} <= 2
 that test is too weak, so the line must also start with an id-like token
 (digits, optionally after up to four letters and a {cmd:_} or {cmd:-}, such as
 {cmd:17}, {cmd:Q12}, {cmd:id_003}, or {cmd:2024-001}), and the first column of
-the file must hold such values.{p_end}
+the file must contain such values.{p_end}
 {p 8 10 2}
 o  If any line looks like a data row, a stray quote joined rows.
 {cmd:combineall} prints a warning that names the file, the row and column of
 the strict read where the joined cell starts, and the strict and loose row
 counts, then reads the file again with the default loose binding and keeps
-that result.  Every row survives, but the cell that holds the stray quote runs
+that result.  Every row survives, but the cell that contains the stray quote runs
 to the end of its line, so repair that line upstream.{p_end}
 {p 8 10 2}
 o  If no line looks like a data row, the line breaks are genuine multi-line
@@ -232,7 +232,7 @@ is printed.{p_end}
 A file with both a genuine multi-line field and a stray quote gets the warning
 and the loose result: the stray-quote reading wins, so the multi-line field
 splits too.  Repair the stray quote upstream.  A genuine multi-line field whose
-later line happens to hold {it:k}-1 delimiters (for example, a second line with
+later line happens to contain {it:k}-1 delimiters (for example, a second line with
 two commas in a three-column file) is also read as a stray quote; specify
 {opt strictquotes} for such a file.
 
@@ -247,7 +247,7 @@ files whose types wobble across sources.  The conversion is lossy for
 numeric variables.  Each variable is passed to
 {help tostring:tostring} {it:varname}{cmd:, force replace usedisplayformat},
 and {cmd:usedisplayformat} is the catch: a value is written as its display
-format renders it, not at full numeric precision.  A double holding 1/3
+format renders it, not at full numeric precision.  A double with the value 1/3
 under the default {cmd:%10.0g} format becomes the string {cmd:.33333333},
 and {help destring} cannot recover the digits that were dropped.
 {cmd:force} allows that lossy conversion to proceed, and {cmd:combineall}
@@ -311,7 +311,7 @@ rename {it:oldname} to {it:newname}.  A blank {it:firstyear} or
 2020, {cmd:enroll_cnt} is what {cmd:enrollment} was called.  Rows apply in
 file order; once an {it:oldname} is renamed in a file, later rows naming
 the same {it:oldname} are skipped for that file.  A row whose {it:oldname}
-equals its {it:newname} simply asserts the variable's presence (useful with
+equals its {it:newname} simply checks that the variable is present (useful with
 {cmd:strict}).
 
 {pstd}
@@ -436,7 +436,7 @@ explicit regular expression both pick out 2019 instead:{p_end}
 {phang2}{cmd:. combineall using "built/p", cmethod(append) directory("pos/") map("posmap.csv") year("run_([0-9][0-9][0-9][0-9])") replace}{p_end}
 
 {pstd}{bf:Insist the map is fully satisfied.}  A map row whose {it:oldname}
-equals its {it:newname} asserts that the variable is present.  With
+equals its {it:newname} checks that the variable is present.  With
 {cmd:strict}, a file whose year the window covers but which lacks that
 variable stops the run with error 111 instead of producing a report:{p_end}
 

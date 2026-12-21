@@ -513,6 +513,18 @@ the problem.
 stems are not valid tokens for the {cmd:_merge} variable names.
 
 
+{title:Companion book}
+
+{pstd}
+{cmd:combineall} is used in Chapters 3 and 4 of:{p_end}
+
+{phang}
+Booth, E. A., and E. Teas.  January 2027.
+{it:Applied Program Evaluation Using Stata: A Practical Workflow from Data to}
+{it:Deliverables}.  Austin, TX: Applied Evidence Press.
+{browse "https://ericabooth.github.io/applied-evaluation-stata/"}{p_end}
+
+
 {title:Authors}
 
 {pstd}

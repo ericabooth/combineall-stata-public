@@ -150,3 +150,11 @@ MIT. Copyright (c) 2026 Eric A. Booth. See [LICENSE](LICENSE).
 - **2.0.3 (2026-11-09):** a text file whose columns are all text keeps its header row as variable names. Before this, `import delimited` named such columns `v1`, `v2`, ... and kept the header as the first row, so `map()` renames never matched. The documented abbreviation `rep` for `replace` now works (it needed `repl`, and under `merge`/`joinby` a short `rep` was passed on to `merge`). The default output path has no doubled slash when `directory()` ends in `/`, and the converted-files folder prints as plain text instead of a `{browse}` link. The test battery finds the package from its first argument, the working directory, or the adopath.
 - **2.0.2 (2026-11-09):** delimited files (and the `map()` CSV) are read with `bindquote(strict)`. Before this, a properly quoted field that contained a line break, such as a free-text survey answer, split into extra rows, which could also push the header row into the data and leave `v1`, `v2`, ... as variable names, with no error.
   A stray-quote rule catches an unmatched quote such as an inch mark: when a line inside a multi-line cell looks like a data row (at least k-1 delimiters; for k <= 2 also an id-like leading token), `combineall` warns and keeps the loose result. Genuine multi-line fields keep the strict result silently, and a file with no line breaks in any cell is read once. The new `strictquotes` option skips the rule.
+
+## Companion book
+
+`combineall` is used in Chapters 3 and 4 of:
+
+Booth, E. A., and E. Teas. January 2027. *Applied Program Evaluation Using Stata:
+A Practical Workflow from Data to Deliverables*. Austin, TX: Applied Evidence Press.
+<https://ericabooth.github.io/applied-evaluation-stata/>

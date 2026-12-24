@@ -1,28 +1,17 @@
 *! combineall - Stata module to combine (append, merge, or joinby) or convert all files (.dta, ASCII, or Excel) in a directory
 *! v2.0.4 08dec2026 Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
 *!                  Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC <easohns@gmail.com>
-*! first released 2011 (v1.0.0, April 2011, Eric A. Booth)
-*! v2.0.0 modernizes the 2011 engine (version 16 floor; import delimited and
-*! import excel replace insheet) and grafts a harmonization layer, active
-*! under cmethod(append): map(), year(), strict, char varname[source]
-*! provenance, and a variable-by-year harmonization table.
-*! v2.0.2 reads delimited files with bindquote(strict), so a quoted field
-*! that contains a line break stays one cell instead of splitting the row.
-*! A stray-quote rule guards it: when a cell has a line break and a later
-*! line of that cell looks like a data row (at least k-1 delimiters for k
-*! columns; for k <= 2 also an id-like leading token), an unmatched quote
-*! such as an inch mark joined rows, so combineall warns and uses loose
-*! binding.  Otherwise strict is kept silently.  strictquotes skips the rule.
-*! v2.0.3: a text file whose columns are all text keeps its header row as
-*! variable names (no more v1, v2, ... with the header as row 1); the
-*! documented abbreviation rep for replace works; the default output path has
-*! no doubled slash when directory() ends in /; the converted-files folder is
-*! printed as plain text instead of a {browse} link.
-*! v2.0.4: a delimited file or map() file with a header row and no data rows
-*! no longer stops in the stray-quote check with a Mata conformability error
-*! (r(3200)); a map() file without its header row again stops with r(198);
-*! with map() and tostring, the stamped year stays numeric (it was made a
-*! string, and the harmonization table then stopped with r(109)).
+* Versions
+* 2.0.4  08dec2026  delimited files and map() files with a header row and no data
+*                   rows are read; year stays numeric with map() and tostring
+* 2.0.3  09nov2026  all-text files keep their header row as variable names; rep
+*                   abbreviates replace
+* 2.0.2  09nov2026  quoted fields may contain line breaks; the stray-quote rule
+*                   (see the help file) checks such files; strictquotes option
+* 2.0.0  2026       Stata 16 engine; harmonization layer under cmethod(append):
+*                   map(), year(), strict, char varname[source], and a
+*                   variable-by-year harmonization table
+* 1.0.0  apr2011    first release, Eric A. Booth
 
 cap program drop combineall
 program define combineall, rclass

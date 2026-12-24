@@ -146,10 +146,11 @@ MIT. Copyright (c) 2026 Eric A. Booth. See [LICENSE](LICENSE).
 
 ## Changes
 
-- **2.0.4 (2026-12-08):** a delimited file or `map()` file that has a header row and no data rows no longer stops with a Mata conformability error, r(3200), in the stray-quote check added in 2.0.2. A `map()` file without its header row again stops with r(198) and names the missing columns. With `map()` and `tostring`, the stamped `year` stays numeric; before, it was made a string and the harmonization table stopped with r(109). The help file corrects several statements: converted copies are always kept under `filetype(dta)`, an input with the same name as the output is skipped, `replace` always means overwrite the output and never reaches `merge`, and `merge`'s `keep(match)` leaves no rows, because each file is merged onto an empty seed.
-- **2.0.3 (2026-11-09):** a text file whose columns are all text keeps its header row as variable names. Before this, `import delimited` named such columns `v1`, `v2`, ... and kept the header as the first row, so `map()` renames never matched. The documented abbreviation `rep` for `replace` now works (it needed `repl`, and under `merge`/`joinby` a short `rep` was passed on to `merge`). The default output path has no doubled slash when `directory()` ends in `/`, and the converted-files folder prints as plain text instead of a `{browse}` link. The test battery finds the package from its first argument, the working directory, or the adopath.
-- **2.0.2 (2026-11-09):** delimited files (and the `map()` CSV) are read with `bindquote(strict)`. Before this, a properly quoted field that contained a line break, such as a free-text survey answer, split into extra rows, which could also push the header row into the data and leave `v1`, `v2`, ... as variable names, with no error.
-  A stray-quote rule catches an unmatched quote such as an inch mark: when a line inside a multi-line cell looks like a data row (at least k-1 delimiters; for k <= 2 also an id-like leading token), `combineall` warns and keeps the loose result. Genuine multi-line fields keep the strict result silently, and a file with no line breaks in any cell is read once. The new `strictquotes` option skips the rule.
+- **2.0.4** (2026-12-08): delimited files and `map()` files that have a header row and no data rows are read. A `map()` file without its header row stops with r(198) and a message that names the missing columns. With `map()` and `tostring`, `year` stays numeric. The help file says more about `filetype(dta)`, `replace`, and `merge`.
+- **2.0.3** (2026-11-09): a text file whose columns are all text keeps its header row as variable names, so `map()` renames apply to it. `rep` abbreviates `replace`.
+- **2.0.2** (2026-11-09): a quoted field in a delimited file or a `map()` CSV may contain line breaks, and the stray-quote rule under Limits checks such files. New `strictquotes` option.
+- **2.0.0** (2026): Stata 16 engine, and a harmonization layer for `cmethod(append)` with `map()`, `year()`, `strict`, source tags in `char varname[source]`, and a variable-by-year table.
+- **1.0.0** (April 2011): first release.
 
 ## Companion book
 

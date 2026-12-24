@@ -23,7 +23,7 @@ ssc install combineall
 To install the development version from this repository instead:
 
 ```stata
-net install combineall, from("https://raw.githubusercontent.com/ericabooth/combineall-stata-public/main/") replace force
+net install combineall, from("https://raw.githubusercontent.com/ericabooth/combineall-stata-public/main/") replace
 help combineall
 ```
 

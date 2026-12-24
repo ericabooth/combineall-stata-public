@@ -72,7 +72,7 @@ tabulate year
 
 The map row reads: from 2020 onward (`firstyear` 2020, `lastyear` blank and so open-ended), `price_usd` is what `price` is called, so fold it back. The stacked panel has one `price` column across both years, and `char list price[source]` shows where the renamed values came from.
 
-## Engine options (2011)
+## Engine options
 
 | Option | What it does |
 |---|---|
@@ -153,7 +153,7 @@ MIT. Copyright (c) 2026 Eric A. Booth. See [LICENSE](LICENSE).
 
 ## Companion book
 
-`combineall` is used in Chapters 3 and 4 of:
+`combineall` is used in Chapters 3, 4, and 6 of:
 
 Booth, E. A., and E. Teas. January 2027. *Applied Program Evaluation Using Stata:
 A Practical Workflow from Data to Deliverables*. Austin, TX: Applied Evidence Press.

@@ -15,7 +15,8 @@ d char varname[source], and prints a variable-by-year
 d harmonization table.  strict turns absent-oldname reports into
 d errors.
 d
-d   combineall using "built/panel", cmethod(append) map(renames.csv)
+d   combineall using "built/panel", cmethod(append) ///
+d       directory("raw/") map("renames.csv")
 d
 d Requires: Stata 16+.  No Python or other external dependencies.
 d
@@ -32,7 +33,7 @@ d
 d Authors: Eric A. Booth, Sr Researcher, Texas 2036
 d          Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC
 d Support: eric.a.booth@gmail.com
-d Distribution-Date: 20261221
+d Distribution-Date: 20261224
 d
 f combineall.ado
 f combineall.sthlp

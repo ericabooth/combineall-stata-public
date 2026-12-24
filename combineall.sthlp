@@ -33,7 +33,7 @@ optional, so a bare {cmd:combineall} is legal: it converts every
 {cmd:.csv} file in the working directory to {cmd:.dta}.
 
 {synoptset 24 tabbed}{...}
-{synopthdr:engine options (2011)}
+{synopthdr:engine options}
 {synoptline}
 {syntab:core}
 {synopt :{cmdab:cmeth:od(}{it:method}{cmd:)}}combine method: {cmd:append}, {cmd:merge}, {cmd:joinby}, or {cmd:convertonly} (the default){p_end}
@@ -516,7 +516,7 @@ stems are not valid tokens for the {cmd:_merge} variable names.
 {title:Companion book}
 
 {pstd}
-{cmd:combineall} is used in Chapters 3 and 4 of:{p_end}
+{cmd:combineall} is used in Chapters 3, 4, and 6 of:{p_end}
 
 {phang}
 Booth, E. A., and E. Teas.  January 2027.

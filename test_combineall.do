@@ -1,4 +1,4 @@
-* test_combineall.do -- test battery for combineall v2.0.5
+* test_combineall.do -- test battery for combineall v2.0.6
 * Run:  stata-mp -b do test_combineall.do ["/path/to/pkg" ["/work/dir"]]
 *   arg 1: folder holding combineall.ado (default: the working directory
 *          when it holds combineall.ado, else found on the adopath)
@@ -712,10 +712,37 @@ use "$T/own/part1.dta", clear
 assert x == "source"
 
 * ------------------------------------------------------------------ *
+* 10b. v2.0.6: inputs are only read, the old output survives an error, *
+*      fileid() keeps an existing variable, UTF-8 text                 *
+* ------------------------------------------------------------------ *
+capture mkdir "$T/ro"
+clear
+set obs 2
+gen x = _n
+save "$T/ro/a.dta", replace
+replace x = x + 100
+save "$T/ro/za.dta", replace
+combineall using "$T/out/ro", cmethod(append) directory("$T/ro") filetype(dta) prefix(z) fileid(src) replace
+use "$T/ro/za.dta", clear
+assert x[1] == 101 & c(k) == 1
+use "$T/out/ro.dta", clear
+assert _N == 4
+capture combineall using "$T/out/ro", cmethod(append) directory("$T/ro") filetype(dta) fileid(x) replace
+assert _rc == 110
+use "$T/out/ro.dta", clear
+assert _N == 4
+file open h206 using "$T/ro/u.csv", write replace
+file write h206 "id,s" _n "1,caf" (uchar(233)) _n
+file close h206
+combineall using "$T/out/ro8", cmethod(append) directory("$T/ro") replace
+use "$T/out/ro8.dta", clear
+assert s == "caf" + uchar(233)
+
+* ------------------------------------------------------------------ *
 * 11. Clean up the scratch tree                                       *
 * ------------------------------------------------------------------ *
 clear
-foreach sub in conv dtaapp data pos mrg out bad tok tok2 ts ml sq both tab k2 hdr hdrn nohd emp own {
+foreach sub in conv dtaapp data pos mrg out bad tok tok2 ts ml sq both tab k2 hdr hdrn nohd emp own ro {
     local stale : dir "$T/`sub'" files "*"
     foreach f of local stale {
         erase "$T/`sub'/`f'"

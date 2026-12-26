@@ -1,7 +1,12 @@
 *! combineall - Stata module to combine (append, merge, or joinby) or convert all files (.dta, ASCII, or Excel) in a directory
-*! v2.0.5 26dec2026 Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
+*! v2.0.6 27dec2026 Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
 *!                  Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC <easohns@gmail.com>
 * Versions
+* 2.0.6  27dec2026  .dta sources are read and left as they are unless
+*                   keepconverted or convertonly is given with replace; the output
+*                   is saved when all files are combined; UTF-8 text files are
+*                   recognized; notes on type conflicts and on files whose
+*                   extension differs in case
 * 2.0.5  26dec2026  converted copies that are not kept are written to a temporary
 *                   file; kept copies replace an existing .dta only with replace
 * 2.0.4  08dec2026  delimited files and map() files with a header row and no data
@@ -63,6 +68,11 @@ syntax [using/] , [CMETHod(str asis) Directory(str asis) REPlace ///
 			noi di as err `"cmethod() must be merge, append, joinby, or convertonly"'
 			exit 198
 			}
+	**v2.0.6: stop before any file is read when the output cannot be written**
+	if `"`cmethod'"' != "convertonly" {
+		cap confirm file `"`using'.dta"'
+		if _rc confirm new file `"`using'.dta"'
+		}
 	**mtype(default 1:1)**
 	if `"`mtype'"' == "" loc mtype "1:1"
 		if `"`mtype'"' != "" loc mtype: subinstr local mtype `"""' "", all
@@ -88,6 +98,7 @@ syntax [using/] , [CMETHod(str asis) Directory(str asis) REPlace ///
 		loc filetype:subinstr local filetype "."  "", all
 		loc filetype: subinstr local filetype `"""'  "", all
 		}
+	loc _ft = lower(`"`filetype'"')
 	**delimiter (v2: translated to import delimited syntax)**
 	if `"`delimiter'"' == "" loc delimiter ","
 	loc delimiter:subinstr local delimiter `"""' "", all
@@ -184,12 +195,25 @@ preserve
 		if `_ux' > 0 loc u2 = substr(`"`u2'"', 1, `_ux' - 1)
 		loc keep ""
 		foreach f of local files {
+			**v2.0.6: skip system files: ._* (macOS) and ~$* (open Excel file)**
+			if inlist(substr(`"`macval(f)'"', 1, 2), "._", "~" + char(36)) continue
 			loc stem `"`f'"'
 			loc _fx = strrpos(`"`stem'"', ".`filetype'")
 			if `_fx' > 0 loc stem = substr(`"`stem'"', 1, `_fx' - 1)
 			if `"`stem'"' != `"`u2'"' loc keep `"`keep' "`stem'""'
 		}
 		loc files `"`keep'"'
+	**v2.0.6: name files whose extension matches only when case is ignored**
+	loc _allf: dir `"`directory'"' files "*" , nofail respectcase
+	foreach f of local _allf {
+		if inlist(substr(`"`macval(f)'"', 1, 2), "._", "~" + char(36)) continue
+		loc _fx = strrpos(`"`f'"', ".")
+		if `_fx' == 0 continue
+		loc _fe = substr(`"`f'"', `_fx' + 1, .)
+		if lower(`"`_fe'"') == lower(`"`filetype'"') & `"`_fe'"' != `"`filetype'"' {
+			di as txt `"note: `f' was not read, because its extension is not .`filetype'"'
+			}
+		}
 	if `: word count `files'' == 0 {
 		di as err `"no .`filetype' files found in `directory'"'
 		exit 601
@@ -247,19 +271,26 @@ preserve
 			loc files `"`files' "`file`j''""'
 			}
 		}
-	**v2.0.5: kept copies of text, Excel, or XML files take the source file's
-	**name, so check every name before the first one is written**
-	if `"`keepconverted'"' == "keepconverted" & `"`filetype'"' != "dta" & "`replace'" == "" {
+	**v2.0.5: kept copies take the source file's name, so check every name
+	**before the first one is written; a copy may never replace another input**
+	if `"`keepconverted'"' == "keepconverted" {
 		foreach f of local files {
-			cap confirm new file `"`directory'/`prefix'`f'`suffix'.dta"'
-			if _rc == 602 {
-				di as err `"file `directory'/`prefix'`f'`suffix'.dta already exists"'
+			loc _copy `"`prefix'`f'`suffix'"'
+			cap confirm new file `"`directory'/`_copy'.dta"'
+			if _rc == 602 & "`replace'" == "" {
+				di as err `"file `directory'/`_copy'.dta already exists"'
 				di as err "specify {bf:replace}, or name the copies with prefix() or suffix()"
 				exit 602
 				}
+			if `"`_ft'"' == "dta" & `"`_copy'"' != `"`f'"' {
+				if `: list _copy in files' {
+					di as err `"the copy of `f'.dta would replace the input file `_copy'.dta; choose another prefix() or suffix()"'
+					exit 602
+					}
+				}
 			}
 		}
-	tempfile cmbconv
+	tempfile cmbconv cmbout
 	**seed the output file (skipped under convertonly)**
 	if `"`cmethod'"' != "convertonly" {
 		qui set obs 1
@@ -267,7 +298,7 @@ preserve
 		foreach vm in `mvars' {
 			qui g `vm' = ""
 			}
-		qui sa "`using'.dta", replace
+		qui sa `"`cmbout'"', replace
 		}
 	tokenize `"`files'"'
 	loc _j 0
@@ -276,14 +307,14 @@ preserve
 	while `"`1'"' != "" {
 		loc ++_j
 		**file Input**
-		if inlist(`"`filetype'"', "xls", "xlsx") {
+		if inlist(`"`_ft'"', "xls", "xlsx") {
 				qui import excel using `"`directory'/`1'.`filetype'"', firstrow clear
 			}
-		else if inlist(`"`filetype'"', "xml") {
+		else if inlist(`"`_ft'"', "xml") {
 				clear
 				qui xmluse `"`directory'/`1'.`filetype'"' , `xmlopts'
 				}
-		else if inlist(`"`filetype'"', "dta") {
+		else if inlist(`"`_ft'"', "dta") {
 				qui use `"`directory'/`1'.`filetype'"', clear
 				}
 		else {
@@ -356,7 +387,16 @@ preserve
 			}
 		**fileid**
 		if `"`fileid'"' != "" {
-			cap drop `fileid'
+			cap confirm new variable `fileid'
+			if _rc == 110 {
+				* accept a copy that an earlier run of combineall made
+				cap assert `fileid' == "`1'.`filetype'"
+				if _rc {
+					di as err `"`1'.`filetype' already contains a variable named `fileid'; choose another name in fileid()"'
+					exit 110
+					}
+				drop `fileid'
+				}
 			qui g `fileid' = "`1'.`filetype'"
 			order `fileid'
 			}
@@ -371,30 +411,48 @@ preserve
 			}
 		**save file (a copy that will not be kept goes to a temporary file)**
 		loc conv `"`directory'/`prefix'`1'`suffix'.dta"'
-		if `"`keepconverted'"' != "keepconverted" & `"`filetype'"' != "dta" loc conv `"`cmbconv'"'
+		if `"`keepconverted'"' != "keepconverted" loc conv `"`cmbconv'"'
 		qui  sa  `"`conv'"', replace
 	**--combine method--**
 	if `"`cmethod'"' != "convertonly" {
 		if `"`cmethod'"' == "append" {
-			qui u  "`using'.dta", clear
+			**v2.0.6: say so when force will set a file's values to missing**
+			loc _hasstr ""
+			loc _hasnum ""
+			foreach v of varlist _all {
+				qui count if !missing(`v')
+				if r(N) == 0 continue
+				cap confirm string variable `v', exact
+				if _rc loc _hasnum `_hasnum' `v'
+				else   loc _hasstr `_hasstr' `v'
+				}
+			qui u  `"`cmbout'"', clear
+			foreach v of local _hasstr {
+				cap confirm numeric variable `v', exact
+				if !_rc di as txt `"note: `v' is a string in `1'.`filetype' and numeric in the files before it; its values from `1'.`filetype' are missing in the output"'
+				}
+			foreach v of local _hasnum {
+				cap confirm string variable `v', exact
+				if !_rc di as txt `"note: `v' is numeric in `1'.`filetype' and a string in the files before it; its values from `1'.`filetype' are missing in the output"'
+				}
 			qui append using `"`conv'"', force `options'
-			qui sa 	"`using'.dta", replace
+			qui sa 	`"`cmbout'"', replace
 			}
 		if `"`cmethod'"' == "merge" {
 			**for _merge:
 			if `"`_merge'"' != "" loc _m_merge `"gen(_`1')"'
-			qui u  "`using'.dta", clear
+			qui u  `"`cmbout'"', clear
 			qui cap drop _merge
 			qui merge `mtype' `mvars' using `"`conv'"', `_m_merge' `options'
-			qui sa 	"`using'.dta", replace
+			qui sa 	`"`cmbout'"', replace
 			}
 		if `"`cmethod'"' == "joinby" {
 			**for joinby _merge var:
 			if `"`_merge'"' != "" loc _j_merge `"_merge(_`1')"'
-			qui u  "`using'.dta", clear
+			qui u  `"`cmbout'"', clear
 			qui cap drop _merge
 			qui joinby  `mvars' using `"`conv'"',  `_j_merge' `options'
-			qui sa 	"`using'.dta", replace
+			qui sa 	`"`cmbout'"', replace
 			}
 	} //cmethod convertonly loop
 	macro shift
@@ -402,7 +460,7 @@ preserve
 
 **compress master data**
 if `"`cmethod'"' != "convertonly" {
-	qui u "`using'.dta", clear
+	qui u `"`cmbout'"', clear
 	**remove the seed row and marker (v2: explicit ___0seed marker replaces
 	**the v1.0.0 seed cleanup, which could drop real rows under joinby)**
 	cap confirm variable ___0seed, exact
@@ -567,6 +625,10 @@ program define _cmb_qguard
 	c_local qg_nloose ""
 	c_local qg_obs ""
 	c_local qg_var ""
+	* v2.0.6: text that is valid UTF-8 is read as UTF-8 (import delimited
+	* guesses, and can take a file with few accented letters for latin1)
+	mata: _cmb_utf8(st_local("fname"))
+	if "`qg_u8'" == "1" local options `"`options' encoding("utf-8")"'
 	quietly import delimited using `"`macval(fname)'"', `options' ///
 		bindquote(strict) maxquotedrows(unlimited) clear
 	local nstrict = _N
@@ -609,6 +671,44 @@ program define _cmb_qguard
 end
 
 mata:
+// sets local qg_u8 to 1 when the file has non-ASCII bytes and all of it is
+// valid UTF-8; a character cut at the end of a 1 MB chunk moves to the next one
+void _cmb_utf8(string scalar fname)
+{
+	real scalar fh, p, n, multi
+	string scalar buf, carry
+
+	st_local("qg_u8", "0")
+	fh = _fopen(fname, "r")
+	if (fh < 0) return
+	carry = ""
+	multi = 0
+	while ((buf = fread(fh, 1048576)) != J(0, 0, "")) {
+		buf = carry + buf
+		carry = ""
+		n = strlen(buf)
+		for (p = n; p >= 1 & p > n - 4; p--) {
+			if (ascii(substr(buf, p, 1)) < 128) break
+			if (ascii(substr(buf, p, 1)) >= 192) {
+				carry = substr(buf, p, .)
+				buf = substr(buf, 1, p - 1)
+				break
+			}
+		}
+		if (ustrinvalidcnt(buf)) {
+			fclose(fh)
+			return
+		}
+		if (strlen(buf) != ustrlen(buf)) multi = 1
+	}
+	fclose(fh)
+	if (carry != "") {
+		if (ustrinvalidcnt(carry)) return
+		multi = 1
+	}
+	if (multi) st_local("qg_u8", "1")
+}
+
 // stray-quote rule (see _cmb_qguard): sets locals qg_ml (some string cell
 // has a line break), qg_hit (some later line looks like a data row), and
 // qg_obs/qg_var (the first such cell: lowest row, then leftmost column)

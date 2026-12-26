@@ -115,8 +115,8 @@ converts each file to {cmd:.dta} in {cmd:directory()} and combines nothing.
 {opt directory(path)} names the folder containing the input files.  The
 default is the current working directory.  The output {cmd:using} file is
 excluded from the input list by name: any input file whose name, without
-its extension, matches the {cmd:using} file's name is skipped, whatever
-folder the output is in.  So an output saved inside {cmd:directory()} is
+its extension, matches the {cmd:using} file's name is skipped with a note,
+whatever folder the output is in.  So an output saved inside {cmd:directory()} is
 not re-consumed on a second run, but an output named after one of the
 inputs leaves that input out and, with {opt replace}, overwrites it when both
 are in the same folder.  Files are

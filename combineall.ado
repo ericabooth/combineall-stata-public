@@ -210,6 +210,9 @@ preserve
 			loc _fx = strrpos(`"`stem'"', ".`filetype'")
 			if `_fx' > 0 loc stem = substr(`"`stem'"', 1, `_fx' - 1)
 			if `"`stem'"' != `"`u2'"' loc keep `"`keep' "`stem'""'
+			else {
+				noi di as txt `"note: `f' is not read as an input, because the output file has the same name"'
+				}
 		}
 		loc files `"`keep'"'
 	**v2.0.6: name files whose extension matches only when case is ignored**

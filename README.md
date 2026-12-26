@@ -107,7 +107,7 @@ enroll_cnt,enrollment,,2020
 mscore,mathscore,2019,2019
 ```
 
-Blank `firstyear` or `lastyear` leaves that end of the window open. A row whose `oldname` equals its `newname` checks that the variable is present (useful with `strict`). Matching is exact and case-sensitive. Keep the map file outside `directory()`, or it will be swept up as an input.
+Blank `firstyear` or `lastyear` leaves that end of the window open. A row whose `oldname` equals its `newname` checks that the variable is present (useful with `strict`). Matching is exact and case-sensitive. The variable names of text files are read in lower case, as `import delimited` does, so write `oldname` in lower case for them; `.dta` and Excel files keep the case of their names. Keep the map file outside `directory()`, or it will be swept up as an input.
 
 ## Stored results
 
@@ -151,6 +151,7 @@ MIT. Copyright (c) 2026 Eric A. Booth. See [LICENSE](LICENSE).
 
 ## Changes
 
+- **2.0.8** (2026-12-27): when two `map()` rows rename one variable in turn, `char varname[source]` gives its first name. Output names and names of kept copies are compared as the file system compares them, and an unknown option stops `cmethod(convertonly)`.
 - **2.0.7** (2026-12-27): rows with a blank key stay in `merge` and `joinby` results. A variable with no values in the files read so far takes the type of the next file. File names may have an apostrophe, and a file name with a macro character stops the run.
 - **2.0.6** (2026-12-27): `.dta` input files are only read, unless `keepconverted` or `convertonly` is used with `replace`. The output file is replaced only when the whole run succeeds. Text files in UTF-8 are recognized as such. Notes name variables whose type differs across files, and files whose extension differs only in case.
 - **2.0.5** (2026-12-26): `replace` also covers the converted `.dta` copies left in `directory()`; copies that are not kept are written to a temporary file.

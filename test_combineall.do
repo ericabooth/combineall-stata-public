@@ -1,4 +1,4 @@
-* test_combineall.do -- test battery for combineall v2.0.7
+* test_combineall.do -- test battery for combineall v2.0.8
 * Run:  stata-mp -b do test_combineall.do ["/path/to/pkg" ["/work/dir"]]
 *   arg 1: folder holding combineall.ado (default: the working directory
 *          when it holds combineall.ado, else found on the adopath)

@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 2.0.7  27dec2026}{...}
+{* *! version 2.0.8  27dec2026}{...}
 {viewerjumpto "Syntax" "combineall##syntax"}{...}
 {viewerjumpto "Description" "combineall##description"}{...}
 {viewerjumpto "Engine options" "combineall##engine"}{...}
@@ -9,7 +9,7 @@
 {viewerjumpto "Examples" "combineall##examples"}{...}
 {viewerjumpto "Remarks and limits" "combineall##remarks"}{...}
 {hline}
-help for {hi:combineall}{right:v2.0.7}
+help for {hi:combineall}{right:v2.0.8}
 {hline}
 
 {title:Title}
@@ -119,7 +119,9 @@ its extension, matches the {cmd:using} file's name is skipped with a note,
 whatever folder the output is in.  So an output saved inside {cmd:directory()} is
 not re-consumed on a second run, but an output named after one of the
 inputs leaves that input out and, with {opt replace}, overwrites it when both
-are in the same folder.  Files are
+are in the same folder.  An output name that differs from the name of a {cmd:.dta}
+input only in case stops the run with error 602 where the file system treats the two
+as one file (macOS and Windows).  Files are
 read in the order in which Stata lists the folder, which can differ between
 computers; {opt map()} sorts them by year.  A file name that Stata would change
 when it expands macros ({cmd:$} before a letter, an underscore, or a brace, or any
@@ -127,12 +129,13 @@ backtick) stops the run with error 198.
 
 {phang}
 {opt replace} overwrites the {cmd:using} output file.  Without it,
-{cmd:combineall} does not overwrite an existing output; it stops with error 198.
+{cmd:combineall} does not overwrite an existing output; it stops with error 198
+({cmd:cmethod(convertonly)} writes no output file, so it does not check for one).
 {opt replace} also covers the converted copies that {opt keepconverted} and
 {cmd:cmethod(convertonly)} leave in {cmd:directory()}: if a {cmd:.dta} file of the
 same name exists there and {opt replace} is not given, {cmd:combineall} stops with
 error 602 before it writes anything.  A copy never replaces another input
-file, with or without {opt replace}.
+file or the combined file, with or without {opt replace}.
 
 {phang}
 {opt keepconverted} keeps the intermediate converted {cmd:.dta} copies
@@ -164,6 +167,7 @@ file; see {help combineall##remarks:Remarks and limits}.
 {phang}
 Any other option legal for {help append}, {help merge}, or {help joinby}
 passes through, for example {cmd:unmatched(both)} for {cmd:joinby}.
+{cmd:cmethod(convertonly)} accepts no other options.
 Option names that {cmd:combineall} uses itself are not passed on: {cmd:replace}
 always means overwrite the {cmd:using} output, so {cmd:merge}'s
 {cmd:update replace} reaches {help merge} as {cmd:update} alone.  Each file
@@ -328,8 +332,9 @@ equals its {it:newname} simply checks that the variable is present (useful with
 {cmd:strict}).
 
 {pstd}
-Matching is exact and case-sensitive, and text files are imported with case
-preserved; write the map in the case the source files use.  Keep the map
+Matching is exact and case-sensitive.  The variable names of text files are read in
+lower case, as {help import delimited} does, so write {it:oldname} in lower case for
+them; {cmd:.dta} and Excel files keep the case of their names.  Keep the map
 file outside {cmd:directory()} (or use a different extension than
 {cmd:filetype()}), or it will be swept up as an input file.
 

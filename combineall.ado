@@ -1,7 +1,10 @@
 *! combineall - Stata module to combine (append, merge, or joinby) or convert all files (.dta, ASCII, or Excel) in a directory
-*! v2.0.7 27dec2026 Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
+*! v2.0.8 27dec2026 Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
 *!                  Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC <easohns@gmail.com>
 * Versions
+* 2.0.8  27dec2026  the [source] tag gives the first name of a variable that two map
+*                   rows rename; file names that differ only in case are compared as
+*                   the file system does
 * 2.0.7  27dec2026  rows with a blank key stay in merge and joinby results; a
 *                   variable with no values in the files read so far takes the
 *                   type of the next file; file names may have an apostrophe
@@ -53,11 +56,6 @@ syntax [using/] , [CMETHod(str asis) Directory(str asis) REPlace ///
 		loc using = substr(`"`using'"', 1, strlen(`"`using'"') - 4)
 		}
 	loc using: subinstr local using `"""' "", all
-	cap confirm file `"`using'.dta"'
-		if !_rc & `"`replace'"' == "" {
-			noi di as err `"File `using'.dta already exists! Specify {bf:replace} option to overwrite"'
-			exit 198
-			}
 	**create `using2' to remove it from list to be converted/appended/etc
 		loc using2 `"`using'"'
 		loc _slash = max(strrpos(`"`using2'"', "/"), strrpos(`"`using2'"', "\"))
@@ -72,9 +70,18 @@ syntax [using/] , [CMETHod(str asis) Directory(str asis) REPlace ///
 			exit 198
 			}
 	**v2.0.6: stop before any file is read when the output cannot be written**
+	**(convertonly writes no combined file)**
 	if `"`cmethod'"' != "convertonly" {
 		cap confirm file `"`using'.dta"'
 		if _rc confirm new file `"`using'.dta"'
+		else if `"`replace'"' == "" {
+			noi di as err `"File `using'.dta already exists! Specify {bf:replace} option to overwrite"'
+			exit 198
+			}
+		}
+	else if `"`options'"' != "" {
+		di as err `"option not allowed with cmethod(convertonly): `options'"'
+		exit 198
 		}
 	**mtype(default 1:1)**
 	if `"`mtype'"' == "" loc mtype "1:1"
@@ -209,6 +216,19 @@ preserve
 			loc stem `"`f'"'
 			loc _fx = strrpos(`"`stem'"', ".`filetype'")
 			if `_fx' > 0 loc stem = substr(`"`stem'"', 1, `_fx' - 1)
+			**where the file system ignores case, Out.dta and out.dta are one file**
+			if `"`_ft'"' == "dta" & `"`cmethod'"' != "convertonly" & `"`stem'"' != `"`u2'"' & lower(`"`stem'"') == lower(`"`u2'"') {
+				loc _u2f `"`u2'.`filetype'"'
+				loc _isin: list _u2f in files
+				cap confirm file `"`directory'/`u2'.dta"'
+				if !_rc & !`_isin' {
+					mata: st_local("_samed", strofreal(_cmb_samedir(st_local("directory"), st_local("using"))))
+					if `_samed' {
+						di as err `"the output `u2'.dta and the input `f' are the same file on this computer; choose another output name"'
+						exit 602
+						}
+					}
+				}
 			if `"`stem'"' != `"`u2'"' loc keep `"`keep' "`stem'""'
 			else {
 				noi di as txt `"note: `f' is not read as an input, because the output file has the same name"'
@@ -296,8 +316,23 @@ preserve
 				exit 602
 				}
 			if `"`_ft'"' == "dta" & `"`_copy'"' != `"`f'"' {
-				if `: list _copy in files' {
+				loc _hit: list _copy in files
+				cap confirm file `"`directory'/`_copy'.dta"'
+				if !_rc & !`_hit' {
+					**the same file when the file system ignores case**
+					foreach g of local files {
+						if lower(`"`g'"') == lower(`"`_copy'"') loc _hit 1
+						}
+					}
+				if `_hit' {
 					di as err `"the copy of `f'.dta would replace the input file `_copy'.dta; choose another prefix() or suffix()"'
+					exit 602
+					}
+				}
+			if `"`cmethod'"' != "convertonly" & lower(`"`_copy'"') == lower(`"`using2'"') {
+				mata: st_local("_samed", strofreal(_cmb_samedir(st_local("directory"), st_local("using"))))
+				if `_samed' {
+					di as err `"the copy of `f'.`filetype' and the combined file would both be `using'.dta; choose another prefix() or suffix()"'
 					exit 602
 					}
 				}
@@ -358,6 +393,7 @@ preserve
 			loc _yr = `fyear`_j''
 			loc nren 0
 			loc consumed ""
+			loc _nev0 = `nev' + 1
 			forval i = 1/`nmap' {
 				if `skip`i'' continue
 				if !(`fy`i'' <= `_yr' & `_yr' <= `ly`i'') continue
@@ -376,9 +412,15 @@ preserve
 							}
 						rename `old' `new'
 						loc ++nren
+						**a name that an earlier row gave keeps its first name**
+						loc _orig `old'
+						forval k = `_nev0'/`nev' {
+							if "`evv`k''" == "`old'" loc _orig `evo`k''
+							}
 						loc ++nev
 						loc evv`nev' `new'
-						loc evs`nev' `"`old' (`1'.`filetype', `_yr')"'
+						loc evo`nev' `_orig'
+						loc evs`nev' `"`_orig' (`1'.`filetype', `_yr')"'
 						}
 					}
 				else {
@@ -435,11 +477,13 @@ preserve
 			loc _hasstr ""
 			loc _hasnum ""
 			foreach v of varlist _all {
-				qui count if !missing(`v')
-				if r(N) == 0 continue
 				cap confirm string variable `v', exact
-				if _rc loc _hasnum `_hasnum' `v'
-				else   loc _hasstr `_hasstr' `v'
+				loc _isnum = _rc != 0
+				if `_isnum' qui count if `v' != .
+				else        qui count if `v' != ""
+				if r(N) == 0 continue
+				if `_isnum' loc _hasnum `_hasnum' `v'
+				else        loc _hasstr `_hasstr' `v'
 				}
 			qui u  `"`cmbout'"', clear
 			**a variable with no values so far, such as an empty column, takes
@@ -470,7 +514,8 @@ preserve
 			**for _merge:
 			if `"`_merge'"' != "" loc _m_merge `"gen(_`1')"'
 			qui u  `"`cmbout'"', clear
-			qui cap drop _merge
+			cap confirm variable _merge, exact
+			if !_rc & `"`_merge'"' == "" qui drop _merge
 			qui merge `mtype' `mvars' using `"`conv'"', `_m_merge' `options'
 			qui sa 	`"`cmbout'"', replace
 			}
@@ -478,7 +523,8 @@ preserve
 			**for joinby _merge var:
 			if `"`_merge'"' != "" loc _j_merge `"_merge(_`1')"'
 			qui u  `"`cmbout'"', clear
-			qui cap drop _merge
+			cap confirm variable _merge, exact
+			if !_rc & `"`_merge'"' == "" qui drop _merge
 			qui joinby  `mvars' using `"`conv'"',  `_j_merge' `options'
 			qui sa 	`"`cmbout'"', replace
 			}
@@ -735,6 +781,23 @@ string scalar _cmb_badname(string scalar list)
 		if (strpos(b, char(96)) | regexm(b, "[$][A-Za-z_{]")) return(b)
 	}
 	return("")
+}
+// 1 if the folder of the output file is the input folder
+real scalar _cmb_samedir(string scalar dir, string scalar out)
+{
+	string scalar here, a, b
+	real scalar p
+	here = pwd()
+	p = max((strrpos(out, "/"), strrpos(out, char(92))))
+	if (_chdir(dir)) return(0)
+	a = pwd()
+	(void) _chdir(here)
+	if (p) {
+		if (_chdir(p == 1 ? "/" : substr(out, 1, p - 1))) return(0)
+	}
+	b = pwd()
+	(void) _chdir(here)
+	return(a == b)
 }
 // sets local qg_u8 to 1 when the file has non-ASCII bytes and all of it is
 // valid UTF-8; a character cut at the end of a 1 MB chunk moves to the next one

@@ -267,6 +267,8 @@ and {cmd:usedisplayformat} is the catch: a value is written as its display
 format renders it, not at full numeric precision.  A double with the value 1/3
 under the default {cmd:%10.0g} format becomes the string {cmd:.33333333},
 and {help destring} cannot recover the digits that were dropped.
+A variable that holds whole numbers only and has a general format keeps every
+digit, so a ten-digit id is written in full.
 {cmd:force} allows that lossy conversion to proceed, and {cmd:combineall}
 runs the conversion quietly, so {cmd:tostring}'s own loss-of-information
 message is never displayed.  Reserve {cmd:tostring} for identifier-like

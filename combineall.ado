@@ -463,6 +463,13 @@ preserve
 			foreach tsf in `r(varlist)' {
 				* v2.0.4: the year that map() stamps stays numeric
 				if `"`map'"' != "" & "`tsf'" == "year" continue
+				**whole numbers in a general format keep every digit: a**
+				**ten-digit id in %10.0g would be written as 5.123e+09**
+				cap confirm numeric variable `tsf'
+				if !_rc & regexm("`: format `tsf''", "^%-?[0-9]+\.0gc?$") {
+					qui count if `tsf' != int(`tsf') & !missing(`tsf')
+					if r(N) == 0 format `tsf' %21.0f
+					}
 				qui  cap tostring `tsf', force replace u
 				}
 			}

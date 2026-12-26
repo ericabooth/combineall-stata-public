@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 2.0.4  08dec2026}{...}
+{* *! version 2.0.5  26dec2026}{...}
 {viewerjumpto "Syntax" "combineall##syntax"}{...}
 {viewerjumpto "Description" "combineall##description"}{...}
 {viewerjumpto "Engine options" "combineall##engine"}{...}
@@ -9,7 +9,7 @@
 {viewerjumpto "Examples" "combineall##examples"}{...}
 {viewerjumpto "Remarks and limits" "combineall##remarks"}{...}
 {hline}
-help for {hi:combineall}{right:v2.0.4}
+help for {hi:combineall}{right:v2.0.5}
 {hline}
 
 {title:Title}
@@ -124,11 +124,15 @@ inputs leaves that input out.
 {phang}
 {opt replace} overwrites the {cmd:using} output file.  Without it,
 {cmd:combineall} does not overwrite an existing output; it stops with error 198.
+{opt replace} also covers the converted copies that {opt keepconverted} and
+{cmd:cmethod(convertonly)} leave in {cmd:directory()}: if a {cmd:.dta} file of the
+same name exists there and {opt replace} is not given, {cmd:combineall} stops with
+error 602 before it writes anything.
 
 {phang}
 {opt keepconverted} keeps the intermediate converted {cmd:.dta} copies
 (named {it:prefix}{it:filestem}{it:suffix}{cmd:.dta}) after
-combining.  Without it they are deleted once combined, except under
+combining.  Without it the copies are temporary files, except under
 {cmd:filetype(dta)}, where they are always kept; with no {cmd:prefix()}
 or {cmd:suffix()} there, the copies are the source files themselves.
 {cmd:cmethod(convertonly)} implies {cmd:keepconverted}; in v1.0.0 the two
@@ -361,7 +365,7 @@ named {cmd:z}{it:name}{cmd:.dta}):{p_end}
 {phang2}{cmd:. keep make price mpg}{p_end}
 {phang2}{cmd:. export delimited using "raw/cars_2019.csv", replace}{p_end}
 {phang2}{cmd:. export delimited using "raw/cars_2020.csv", replace}{p_end}
-{phang2}{cmd:. combineall, cmethod(convertonly) directory("raw/") prefix(z)}{p_end}
+{phang2}{cmd:. combineall, cmethod(convertonly) directory("raw/") prefix(z) replace}{p_end}
 
 {pstd}{bf:Append every .dta file in a folder}, tagging each row with its
 source file.  Because {cmd:filetype(dta)} rewrites the sources in place,

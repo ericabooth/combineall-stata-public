@@ -8,7 +8,7 @@ combineall using "built/panel", cmethod(append) directory("raw/") map("renames.c
 
 ## Background
 
-`combineall` v1.0.0 shipped in April 2011 as a workhorse for a common chore: a folder full of files that all need to become one dataset. It converts text files (CSV and other delimited formats), Excel, and XML to `.dta`, then combines everything by `append`, `merge`, or `joinby`, or just converts and stops (`convertonly`). Options cover the practical details: a `fileid()` variable recording each row's source file, `_merge` match-status variables per file, `prefix()`/`suffix()` naming for converted copies, `tostring` for type-wobbly sources, and a `replace` guard so an existing output is never silently overwritten.
+`combineall` v1.0.0 shipped in April 2011 as a workhorse for a common chore: a folder full of files that all need to become one dataset. It converts text files (CSV and other delimited formats), Excel, and XML to `.dta`, then combines everything by `append`, `merge`, or `joinby`, or just converts and stops (`convertonly`). Options cover the practical details: a `fileid()` variable recording each row's source file, `_merge` match-status variables per file, `prefix()`/`suffix()` naming for converted copies, `tostring` for type-wobbly sources, and a `replace` option, without which the command stops when an output file already exists.
 
 v2.0.0 (2026) keeps that engine and its option set, raises the floor to Stata 16, replaces the deprecated `insheet` with `import delimited` (and reads Excel properly with `import excel`), and grafts on the harmonization layer developed for the authors' applied-evaluation book. The problem it solves: agencies publish one file per year, and element names mutate across vintages. A column called one thing in 2015 is renamed by 2020, so a naive append stacks unrelated variables. With `map()`, `combineall` extracts the 4-digit year stamped in each filename, sorts the files by year, applies only the renames whose `[firstyear,lastyear]` window covers that year, generates `int year`, and appends everything into one harmonized panel.
 
@@ -78,7 +78,7 @@ The map row reads: from 2020 onward (`firstyear` 2020, `lastyear` blank and so o
 |---|---|
 | `cmethod(method)` | `append`, `merge`, `joinby`, or `convertonly` (default) |
 | `directory(path)` | folder containing the input files (default: working directory) |
-| `replace` | overwrite the `using` output file (abbreviation `rep`) |
+| `replace` | overwrite the `using` output file and any kept converted copies (abbreviation `rep`) |
 | `filetype(ext)` | extension swept up: `csv` (default), `dta`, `txt`, `xlsx`, `xls`, `xml`, or any text extension |
 | `fileid(newvar)` | variable containing each observation's source filename |
 | `mtype(type)` | merge type: `1:1` (default), `m:m`, `1:m`, `m:1` |
@@ -146,6 +146,7 @@ MIT. Copyright (c) 2026 Eric A. Booth. See [LICENSE](LICENSE).
 
 ## Changes
 
+- **2.0.5** (2026-12-26): `replace` also covers the converted `.dta` copies left in `directory()`; copies that are not kept are written to a temporary file.
 - **2.0.4** (2026-12-08): delimited files and `map()` files that have a header row and no data rows are read. A `map()` file without its header row stops with r(198) and a message that names the missing columns. With `map()` and `tostring`, `year` stays numeric. The help file says more about `filetype(dta)`, `replace`, and `merge`.
 - **2.0.3** (2026-11-09): a text file whose columns are all text keeps its header row as variable names, so `map()` renames apply to it. `rep` abbreviates `replace`.
 - **2.0.2** (2026-11-09): a quoted field in a delimited file or a `map()` CSV may contain line breaks, and the stray-quote rule under Limits checks such files. New `strictquotes` option.

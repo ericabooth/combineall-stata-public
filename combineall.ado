@@ -1,7 +1,9 @@
 *! combineall - Stata module to combine (append, merge, or joinby) or convert all files (.dta, ASCII, or Excel) in a directory
-*! v2.0.4 08dec2026 Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
+*! v2.0.5 26dec2026 Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
 *!                  Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC <easohns@gmail.com>
 * Versions
+* 2.0.5  26dec2026  converted copies that are not kept are written to a temporary
+*                   file; kept copies replace an existing .dta only with replace
 * 2.0.4  08dec2026  delimited files and map() files with a header row and no data
 *                   rows are read; year stays numeric with map() and tostring
 * 2.0.3  09nov2026  all-text files keep their header row as variable names; rep
@@ -245,6 +247,19 @@ preserve
 			loc files `"`files' "`file`j''""'
 			}
 		}
+	**v2.0.5: kept copies of text, Excel, or XML files take the source file's
+	**name, so check every name before the first one is written**
+	if `"`keepconverted'"' == "keepconverted" & `"`filetype'"' != "dta" & "`replace'" == "" {
+		foreach f of local files {
+			cap confirm new file `"`directory'/`prefix'`f'`suffix'.dta"'
+			if _rc == 602 {
+				di as err `"file `directory'/`prefix'`f'`suffix'.dta already exists"'
+				di as err "specify {bf:replace}, or name the copies with prefix() or suffix()"
+				exit 602
+				}
+			}
+		}
+	tempfile cmbconv
 	**seed the output file (skipped under convertonly)**
 	if `"`cmethod'"' != "convertonly" {
 		qui set obs 1
@@ -354,13 +369,15 @@ preserve
 				qui  cap tostring `tsf', force replace u
 				}
 			}
-		**save file**
-		qui  sa  `"`directory'/`prefix'`1'`suffix'.dta"', replace
+		**save file (a copy that will not be kept goes to a temporary file)**
+		loc conv `"`directory'/`prefix'`1'`suffix'.dta"'
+		if `"`keepconverted'"' != "keepconverted" & `"`filetype'"' != "dta" loc conv `"`cmbconv'"'
+		qui  sa  `"`conv'"', replace
 	**--combine method--**
 	if `"`cmethod'"' != "convertonly" {
 		if `"`cmethod'"' == "append" {
 			qui u  "`using'.dta", clear
-			qui append using `"`directory'/`prefix'`1'`suffix'.dta"', force `options'
+			qui append using `"`conv'"', force `options'
 			qui sa 	"`using'.dta", replace
 			}
 		if `"`cmethod'"' == "merge" {
@@ -368,7 +385,7 @@ preserve
 			if `"`_merge'"' != "" loc _m_merge `"gen(_`1')"'
 			qui u  "`using'.dta", clear
 			qui cap drop _merge
-			qui merge `mtype' `mvars' using `"`directory'/`prefix'`1'`suffix'.dta"', `_m_merge' `options'
+			qui merge `mtype' `mvars' using `"`conv'"', `_m_merge' `options'
 			qui sa 	"`using'.dta", replace
 			}
 		if `"`cmethod'"' == "joinby" {
@@ -376,15 +393,10 @@ preserve
 			if `"`_merge'"' != "" loc _j_merge `"_merge(_`1')"'
 			qui u  "`using'.dta", clear
 			qui cap drop _merge
-			qui joinby  `mvars' using `"`directory'/`prefix'`1'`suffix'.dta"',  `_j_merge' `options'
+			qui joinby  `mvars' using `"`conv'"',  `_j_merge' `options'
 			qui sa 	"`using'.dta", replace
 			}
 	} //cmethod convertonly loop
-	**keep converted**
-		if `"`keepconverted'"' != "keepconverted" & `"`filetype'"' != "dta" {
-			cap qui rm  `"`directory'/`prefix'`1'`suffix'.dta"'
-			}
-
 	macro shift
 	} //end while loop
 

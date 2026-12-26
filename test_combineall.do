@@ -1,4 +1,4 @@
-* test_combineall.do -- test battery for combineall v2.0.4
+* test_combineall.do -- test battery for combineall v2.0.5
 * Run:  stata-mp -b do test_combineall.do ["/path/to/pkg" ["/work/dir"]]
 *   arg 1: folder holding combineall.ado (default: the working directory
 *          when it holds combineall.ado, else found on the adopath)
@@ -636,7 +636,7 @@ confirm numeric variable v1 v2
 file open fh using "$T/hdrn/h_2020.csv", write replace text
 file write fh "alpha,beta" _n
 file close fh
-combineall using "$T/out/hdrn2", cmethod(convertonly) directory("$T/hdrn") ///
+combineall using "$T/out/hdrn2", cmethod(convertonly) directory("$T/hdrn") replace ///
     filetype(csv)
 use "$T/hdrn/h_2020.dta", clear
 assert _N == 0
@@ -684,11 +684,38 @@ use "$T/emp/e_2020.dta", clear
 assert _N == 0
 confirm variable name place
 
+* v2.0.5: a .dta that is already in directory() is left alone by append, and is
+* replaced by convertonly or keepconverted only with replace
+capture mkdir "$T/own"
+clear
+set obs 2
+gen str8 x = "source"
+gen n = _n
+export delimited using "$T/own/part1.csv", replace
+replace x = "mine"
+save "$T/own/part1.dta", replace
+combineall using "$T/out/own", cmethod(append) directory("$T/own") filetype(csv) replace
+use "$T/out/own.dta", clear
+assert _N == 2 & x == "source"
+use "$T/own/part1.dta", clear
+assert x == "mine"
+capture combineall, cmethod(convertonly) directory("$T/own")
+assert _rc == 602
+capture combineall using "$T/out/own2", cmethod(append) keepconverted directory("$T/own")
+assert _rc == 602
+capture confirm file "$T/out/own2.dta"
+assert _rc == 601
+use "$T/own/part1.dta", clear
+assert x == "mine"
+combineall, cmethod(convertonly) directory("$T/own") replace
+use "$T/own/part1.dta", clear
+assert x == "source"
+
 * ------------------------------------------------------------------ *
 * 11. Clean up the scratch tree                                       *
 * ------------------------------------------------------------------ *
 clear
-foreach sub in conv dtaapp data pos mrg out bad tok tok2 ts ml sq both tab k2 hdr hdrn nohd emp {
+foreach sub in conv dtaapp data pos mrg out bad tok tok2 ts ml sq both tab k2 hdr hdrn nohd emp own {
     local stale : dir "$T/`sub'" files "*"
     foreach f of local stale {
         erase "$T/`sub'/`f'"

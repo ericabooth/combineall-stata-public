@@ -1,22 +1,16 @@
 v 3
-d combineall. Combine (append, merge, or joinby) or convert every file in a directory.
+d combineall: combine (append, merge, or joinby) or convert every file in a directory
 d
-d combineall sweeps a directory and combines every file of one type
-d (.dta, CSV and other delimited text, Excel, or XML) into a single
-d dataset by append, merge, or joinby, or converts the files to .dta
-d and stops (convertonly).  The engine dates to 2011 (v1.0.0).
-d
-d v2.0.0 adds a harmonization layer under cmethod(append) for
-d stacking yearly files whose variable names change from year to
-d year: map(renames.csv) applies only the renames whose
-d [firstyear,lastyear] window covers the 4-digit year extracted
-d from each filename, generates int year, records provenance in
-d char varname[source], and prints a variable-by-year
-d harmonization table.  strict turns absent-oldname reports into
-d errors.
-d
-d   combineall using "built/panel", cmethod(append) ///
-d       directory("raw/") map("renames.csv")
+d combineall combines every file of one type in a folder (.dta, delimited
+d text, Excel, or XML) into a single dataset by append, merge, or joinby,
+d or converts the files to .dta without combining them (convertonly). With
+d cmethod(append), map() applies a list of variable renames by year, for
+d yearly files whose variable names change: each rename is used only for
+d files whose 4-digit year is in the range that you give. The command then
+d creates the variable year, records the original name of each variable in
+d a characteristic, and prints a table of variables by year. strict stops
+d the run when a variable on the list is not found. The first version
+d dates from 2011.
 d
 d Requires: Stata 16 or newer
 d

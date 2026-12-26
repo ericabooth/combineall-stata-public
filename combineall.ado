@@ -789,11 +789,12 @@ real scalar _cmb_samedir(string scalar dir, string scalar out)
 	real scalar p
 	here = pwd()
 	p = max((strrpos(out, "/"), strrpos(out, char(92))))
-	if (_chdir(dir)) return(0)
+	// the last / matters: without it, _chdir() leaves out a .. at the end
+	if (_chdir((dir == "" ? "." : dir) + "/")) return(0)
 	a = pwd()
 	(void) _chdir(here)
 	if (p) {
-		if (_chdir(p == 1 ? "/" : substr(out, 1, p - 1))) return(0)
+		if (_chdir(substr(out, 1, p))) return(0)
 	}
 	b = pwd()
 	(void) _chdir(here)

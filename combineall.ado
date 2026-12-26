@@ -36,13 +36,23 @@ syntax [using/] , [CMETHod(str asis) Directory(str asis) REPlace ///
 	TOSTRing  KEEPconverted XMLopts(str asis) ///
 	MAP(str asis) Year(string) STRICT STRICTQuotes * ]
 						**add ability to navigate subdirs later**
+	**compound double quotes around a value count as plain ones**
+	foreach o in cmethod directory filetype fileid mtype mvars delimiter prefix suffix map {
+		mata: _cmb_unquote("`o'")
+		}
 *----------error checking (2011 engine)----------*
 	**working directory**
 		*-- default use the pwd if no dir is specified
 		*-- (v2: resolved before the using default so the default output
 		*--  lands in the working directory, not the filesystem root)
-	if `"`directory'"' == ""  loc directory "`c(pwd)'"
+	if `"`directory'"' == "" {
+		loc directory "`c(pwd)'"
+		**a folder whose name Stata would expand is called . instead**
+		mata: st_local("directory", strpos(pwd(), char(96)) | regexm(pwd(), "[" + char(36) + "][A-Za-z_]") ? "." : st_local("directory"))
+		}
 	if `"`directory'"' != "" loc directory: subinstr local directory `"""' "", all
+	**names that Stata would change when it uses them are refused**
+	mata: _cmb_plain("using prefix suffix")
 	**Target/Output File (using)**
 	if `"`using'"' == "" {
 		**v2.0.3: no doubled slash when directory() ends in / or \**
@@ -145,6 +155,11 @@ preserve
 	loc nmap 0
 	if `"`map'"' != "" {
 		confirm file `"`map'"'
+		mata: st_local("_same", strofreal(_cmb_same(st_local("using") + ".dta", st_local("map"))))
+		if `_same' {
+			di as err `"the output file `using'.dta is the map() file; choose another output name"'
+			exit 602
+			}
 		_cmb_qguard `"`map'"', varnames(1) case(lower) ///
 			stringcols(_all) `strictquotes'
 		foreach c in oldname newname firstyear lastyear {
@@ -210,6 +225,9 @@ preserve
 			exit 198
 			}
 		loc keep ""
+		**only a file in the folder of the output file can be the output file**
+		loc _outhere 1
+		if `"`cmethod'"' != "convertonly" mata: st_local("_outhere", strofreal(_cmb_samedir(st_local("directory"), st_local("using"))))
 		foreach f of local files {
 			**v2.0.6: skip system files: ._* (macOS) and ~$* (open Excel file)**
 			if inlist(substr(`"`macval(f)'"', 1, 2), "._", "~" + char(36)) continue
@@ -217,7 +235,7 @@ preserve
 			loc _fx = strrpos(`"`stem'"', ".`filetype'")
 			if `_fx' > 0 loc stem = substr(`"`stem'"', 1, `_fx' - 1)
 			**where the file system ignores case, Out.dta and out.dta are one file**
-			if `"`_ft'"' == "dta" & `"`cmethod'"' != "convertonly" & `"`stem'"' != `"`u2'"' & lower(`"`stem'"') == lower(`"`u2'"') {
+			if `"`_ft'"' == "dta" & `"`cmethod'"' != "convertonly" & `"`stem'"' != `"`u2'"' & ustrlower(ustrnormalize(`"`stem'"', "nfc")) == ustrlower(ustrnormalize(`"`u2'"', "nfc")) {
 				loc _u2f `"`u2'.`filetype'"'
 				loc _isin: list _u2f in files
 				cap confirm file `"`directory'/`u2'.dta"'
@@ -229,7 +247,7 @@ preserve
 						}
 					}
 				}
-			if `"`stem'"' != `"`u2'"' loc keep `"`keep' "`stem'""'
+			if `"`stem'"' != `"`u2'"' | !`_outhere' loc keep `"`keep' "`stem'""'
 			else {
 				noi di as txt `"note: `f' is not read as an input, because the output file has the same name"'
 				}
@@ -321,7 +339,7 @@ preserve
 				if !_rc & !`_hit' {
 					**the same file when the file system ignores case**
 					foreach g of local files {
-						if lower(`"`g'"') == lower(`"`_copy'"') loc _hit 1
+						if ustrlower(ustrnormalize(`"`g'"', "nfc")) == ustrlower(ustrnormalize(`"`_copy'"', "nfc")) loc _hit 1
 						}
 					}
 				if `_hit' {
@@ -329,7 +347,7 @@ preserve
 					exit 602
 					}
 				}
-			if `"`cmethod'"' != "convertonly" & lower(`"`_copy'"') == lower(`"`using2'"') {
+			if `"`cmethod'"' != "convertonly" & ustrlower(ustrnormalize(`"`_copy'"', "nfc")) == ustrlower(ustrnormalize(`"`using2'"', "nfc")) {
 				mata: st_local("_samed", strofreal(_cmb_samedir(st_local("directory"), st_local("using"))))
 				if `_samed' {
 					di as err `"the copy of `f'.`filetype' and the combined file would both be `using'.dta; choose another prefix() or suffix()"'
@@ -789,6 +807,107 @@ string scalar _cmb_badname(string scalar list)
 	}
 	return("")
 }
+// takes compound double quotes off the value of an option
+void _cmb_unquote(string scalar o)
+{
+    string scalar s
+
+    s = strtrim(st_local(o))
+    if (substr(s, 1, 2) == char(96) + char(34) & substr(s, -2, 2) == char(34) + char(39)) {
+        st_local(o, substr(s, 3, strlen(s) - 4))
+    }
+}
+
+// 1 when two names refer to one file: linked folders are followed, and letter
+// case and the two ways to store an accented letter do not count
+real scalar _cmb_same(string scalar out, string scalar in)
+{
+    string scalar a, b
+
+    a = _cmb_full(out)
+    b = _cmb_full(in)
+    if (ustrlower(ustrnormalize(a, "nfc")) == ustrlower(ustrnormalize(b, "nfc"))) return(1)
+    return(st_local("replace") != "" ? _cmb_linked(a, b) : 0)
+}
+
+// the full name of a file: linked folders in its path are followed
+string scalar _cmb_full(string scalar f)
+{
+    string scalar p, d, b, w
+
+    p = f
+    if (p == "~" | substr(p, 1, 2) == "~/") {
+        d = st_macroexpand(char(96) + ": environment HOME" + char(39))
+        if (d != "") p = d + substr(p, 2, .)
+    }
+    w = pwd()
+    pathsplit(pathresolve(w, p), d = "", b = "")
+    // the last / matters: without it, _chdir() leaves out a .. at the end
+    if (d != "") {
+        if (_chdir(d + "/") == 0) d = pwd()
+        (void) _chdir(w)
+    }
+    return(pathjoin(d, b))
+}
+
+// 1 when out is a link to the file in, or in is a link to out.  Two names with
+// the same bytes are told apart by writing out again as a separate file, so
+// that a later write to out cannot change in.
+real scalar _cmb_linked(string scalar out, string scalar in)
+{
+    real scalar   fh, gone
+    string scalar s
+
+    if (!fileexists(out) | !fileexists(in)) return(0)
+    s = _cmb_bytes(out, .)
+    if (s == "") return(0)
+    if (s != _cmb_bytes(in, strlen(s))) return(0)
+    if (_unlink(out)) return(0)
+    gone = !fileexists(in)
+    fh = fopen(out, "w")
+    fwrite(fh, s)
+    fclose(fh)
+    return(gone)
+}
+
+// all bytes of a file; "" if its size is not want, or is over 1 GB
+string scalar _cmb_bytes(string scalar f, real scalar want)
+{
+    real scalar   fh, n
+    string scalar s
+
+    fh = _fopen(f, "r")
+    if (fh < 0) return("")
+    fseek(fh, 0, 1)
+    n = ftell(fh)
+    fseek(fh, 0, -1)
+    s = (n > 0 & n <= 1e9 & (want >= . | n == want) ? fread(fh, n) : "")
+    fclose(fh)
+    return(s)
+}
+
+// stop when the value of an option contains a character that Stata would expand
+void _cmb_plain(string scalar opts)
+{
+    string rowvector o
+    string scalar    s
+    real scalar      i
+
+    o = tokens(opts)
+    for (i = 1; i <= cols(o); i++) {
+        s = st_local(o[i])
+        if (strpos(s, char(96)) | regexm(s, "[" + char(36) + "]([A-Za-z_]|" + char(123) + ")")) {
+            errprintf("%s may not contain a backtick or a dollar sign followed by a letter\n",
+                o[i] == "using" ? "the name of the output file" : o[i] + "()")
+            exit(198)
+        }
+        if (o[i] == "using" & strpos(s, char(34))) {
+            errprintf("the name of the output file may not contain a quotation mark\n")
+            exit(198)
+        }
+    }
+}
+
 // 1 if the folder of the output file is the input folder
 real scalar _cmb_samedir(string scalar dir, string scalar out)
 {

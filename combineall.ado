@@ -239,11 +239,11 @@ preserve
 	loc _allf: dir `"`directory'"' files "*" , nofail respectcase
 	foreach f of local _allf {
 		if inlist(substr(`"`macval(f)'"', 1, 2), "._", "~" + char(36)) continue
-		loc _fx = strrpos(`"`f'"', ".")
+		loc _fx = strrpos(`"`macval(f)'"', ".")
 		if `_fx' == 0 continue
-		loc _fe = substr(`"`f'"', `_fx' + 1, .)
-		if lower(`"`_fe'"') == lower(`"`filetype'"') & `"`_fe'"' != `"`filetype'"' {
-			di as txt `"note: `f' was not read, because its extension is not .`filetype'"'
+		loc _fe = substr(`"`macval(f)'"', `_fx' + 1, .)
+		if lower(`"`macval(_fe)'"') == lower(`"`filetype'"') & `"`macval(_fe)'"' != `"`filetype'"' {
+			di as txt `"note: `macval(f)' was not read, because its extension is not .`filetype'"'
 			}
 		}
 	loc _nf: word count `files'

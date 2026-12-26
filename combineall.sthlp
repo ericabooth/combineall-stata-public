@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 2.0.6  27dec2026}{...}
+{* *! version 2.0.7  27dec2026}{...}
 {viewerjumpto "Syntax" "combineall##syntax"}{...}
 {viewerjumpto "Description" "combineall##description"}{...}
 {viewerjumpto "Engine options" "combineall##engine"}{...}
@@ -9,7 +9,7 @@
 {viewerjumpto "Examples" "combineall##examples"}{...}
 {viewerjumpto "Remarks and limits" "combineall##remarks"}{...}
 {hline}
-help for {hi:combineall}{right:v2.0.6}
+help for {hi:combineall}{right:v2.0.7}
 {hline}
 
 {title:Title}
@@ -118,7 +118,12 @@ excluded from the input list by name: any input file whose name, without
 its extension, matches the {cmd:using} file's name is skipped, whatever
 folder the output is in.  So an output saved inside {cmd:directory()} is
 not re-consumed on a second run, but an output named after one of the
-inputs leaves that input out.
+inputs leaves that input out and, with {opt replace}, overwrites it when both
+are in the same folder.  Files are
+read in the order in which Stata lists the folder, which can differ between
+computers; {opt map()} sorts them by year.  A file name that Stata would change
+when it expands macros ({cmd:$} before a letter, an underscore, or a brace, or any
+backtick) stops the run with error 198.
 
 {phang}
 {opt replace} overwrites the {cmd:using} output file.  Without it,
@@ -147,8 +152,8 @@ had to be specified together.
 
 {phang}
 {opt mvars(varlist)} names the key variables for {cmd:merge} or
-{cmd:joinby}; required with those methods.  The keys are created as empty
-string variables in the seed master, so they must be strings in every input
+{cmd:joinby}; required with those methods.  The keys are string
+variables in the seed master, so they must be strings in every input
 file; see {help combineall##remarks:Remarks and limits}.
 
 {phang}
@@ -463,7 +468,9 @@ current data and writes the combined dataset to disk.  Load it with
 {bf:Appends use force.}  The 2011 engine appends with {cmd:force}, so a
 variable that is string in one file and numeric in another is coerced (the
 offending values become missing) rather than stopping with an error, including under
-{cmd:map()}.  A note names each such variable and its file.  Check the
+{cmd:map()}.  A note names each such variable and its file.  A
+variable that has no values in the files read so far takes the type of the next
+file, so no values are lost.  Check the
 harmonization table for unexpected gaps.  Importing everything as strings
 with {cmd:tostring} and then applying {help destring} deliberately is one
 way around the coercion, but that round trip is itself lossy.
@@ -475,7 +482,7 @@ identifier-like columns.
 
 {pstd}
 {bf:Merge and joinby keys must be strings.}  The engine seeds an empty
-master whose key variables are created as empty strings; a numeric key in
+master whose key variables are strings; a numeric key in
 the input files stops the first merge with a type mismatch (r(106)).
 Convert keys to string in the sources, or combine with
 {cmd:cmethod(append)} and reshape afterward.

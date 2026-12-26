@@ -1,7 +1,10 @@
 *! combineall - Stata module to combine (append, merge, or joinby) or convert all files (.dta, ASCII, or Excel) in a directory
-*! v2.0.6 27dec2026 Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
+*! v2.0.7 27dec2026 Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
 *!                  Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC <easohns@gmail.com>
 * Versions
+* 2.0.7  27dec2026  rows with a blank key stay in merge and joinby results; a
+*                   variable with no values in the files read so far takes the
+*                   type of the next file; file names may have an apostrophe
 * 2.0.6  27dec2026  .dta sources are read and left as they are unless
 *                   keepconverted or convertonly is given with replace; the output
 *                   is saved when all files are combined; UTF-8 text files are
@@ -193,6 +196,12 @@ preserve
 		loc u2 `"`using2'"'
 		loc _ux = strrpos(`"`u2'"', ".`filetype'")
 		if `_ux' > 0 loc u2 = substr(`"`u2'"', 1, `_ux' - 1)
+		**v2.0.7: a file name with a macro character cannot be read**
+		mata: st_local("_badn", _cmb_badname(st_local("files")))
+		if `"`macval(_badn)'"' != "" {
+			di as err `"file name `macval(_badn)' contains a macro character (\$ or \`); rename the file and run combineall again"'
+			exit 198
+			}
 		loc keep ""
 		foreach f of local files {
 			**v2.0.6: skip system files: ._* (macOS) and ~$* (open Excel file)**
@@ -214,7 +223,8 @@ preserve
 			di as txt `"note: `f' was not read, because its extension is not .`filetype'"'
 			}
 		}
-	if `: word count `files'' == 0 {
+	loc _nf: word count `files'
+	if `_nf' == 0 {
 		di as err `"no .`filetype' files found in `directory'"'
 		exit 601
 		}
@@ -296,7 +306,9 @@ preserve
 		qui set obs 1
 		qui gen byte ___0seed = 1
 		foreach vm in `mvars' {
-			qui g `vm' = ""
+			**a value that no input row has, so that rows with an empty
+			**key are not merged with the seed row**
+			qui g `vm' = char(1) + "seed"
 			}
 		qui sa `"`cmbout'"', replace
 		}
@@ -427,6 +439,19 @@ preserve
 				else   loc _hasstr `_hasstr' `v'
 				}
 			qui u  `"`cmbout'"', clear
+			**a variable with no values so far, such as an empty column, takes
+			**the type that this file has, so that no values are lost**
+			foreach v in `_hasstr' `_hasnum' {
+				cap confirm variable `v', exact
+				if _rc continue
+				loc _isnum: list v in _hasnum
+				cap confirm string variable `v', exact
+				if (_rc != 0) != `_isnum' {
+					if _rc qui count if `v' != .
+					else   qui count if `v' != ""
+					if r(N) == 0 _cmb_retype `v' `_isnum'
+					}
+				}
 			foreach v of local _hasstr {
 				cap confirm numeric variable `v', exact
 				if !_rc di as txt `"note: `v' is a string in `1'.`filetype' and numeric in the files before it; its values from `1'.`filetype' are missing in the output"'
@@ -566,6 +591,26 @@ restore
 end
 
 * ---------------------------------------------------------------------------
+* _cmb_retype: change the type of a variable that has no values (1 = numeric)
+* ---------------------------------------------------------------------------
+program define _cmb_retype
+	version 16
+	args v num
+	tempvar new
+	if `num' qui gen byte `new' = .
+	else     qui gen str1 `new' = ""
+	loc vl: variable label `v'
+	label variable `new' `"`macval(vl)'"'
+	loc cn: char `v'[]
+	foreach c of local cn {
+		mata: st_global("`new'[`c']", st_global("`v'[`c']"))
+		}
+	order `new', after(`v')
+	drop `v'
+	rename `new' `v'
+end
+
+* ---------------------------------------------------------------------------
 * _cmb_hdrchk: header check for text files read with v1, v2, ... names
 * ---------------------------------------------------------------------------
 program define _cmb_hdrchk
@@ -671,6 +716,23 @@ program define _cmb_qguard
 end
 
 mata:
+
+// first file name in a dir list that Stata would change when it expands macros
+string scalar _cmb_badname(string scalar list)
+{
+	string rowvector w
+	string scalar b
+	real scalar j
+	w = tokens(list)
+	for (j = 1; j <= cols(w); j++) {
+		b = w[j]
+		if (substr(b, 1, 2) == char(96) + char(34)) b = substr(b, 3, strlen(b) - 4)
+		else if (substr(b, 1, 1) == char(34)) b = substr(b, 2, strlen(b) - 2)
+		if (substr(b, 1, 2) == "._" | substr(b, 1, 2) == "~" + char(36)) continue
+		if (strpos(b, char(96)) | regexm(b, "[$][A-Za-z_{]")) return(b)
+	}
+	return("")
+}
 // sets local qg_u8 to 1 when the file has non-ASCII bytes and all of it is
 // valid UTF-8; a character cut at the end of a 1 MB chunk moves to the next one
 void _cmb_utf8(string scalar fname)

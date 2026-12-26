@@ -1,6 +1,6 @@
 # combineall: combine or convert every file in a directory
 
-**A 2011 directory-combining engine with a 2026 harmonization layer: append, merge, joinby, or convert every file in a folder, and stack yearly vintages under a rename map.**
+**Append, merge, joinby, or convert every file in a folder, and stack yearly files whose variable names change.**
 
 ```stata
 combineall using "built/panel", cmethod(append) directory("raw/") map("renames.csv")
@@ -10,7 +10,7 @@ combineall using "built/panel", cmethod(append) directory("raw/") map("renames.c
 
 `combineall` v1.0.0 was released in April 2011 for folders of files that need to become one dataset. It converts text files (CSV and other delimited formats), Excel, and XML to `.dta`, then combines everything by `append`, `merge`, or `joinby`, or just converts and stops (`convertonly`). Options cover the practical details: a `fileid()` variable recording each row's source file, `_merge` match-status variables per file, `prefix()`/`suffix()` naming for converted copies, `tostring` for sources whose types differ, and a `replace` option, without which the command stops when an output file already exists.
 
-v2.0.0 (2026) keeps that engine and its option set, raises the floor to Stata 16, replaces the deprecated `insheet` with `import delimited` (and reads Excel properly with `import excel`), and adds a harmonization layer. Agencies publish one file per year, and element names mutate across vintages. A column called one thing in 2015 is renamed by 2020, so a naive append stacks unrelated variables. With `map()`, `combineall` extracts the 4-digit year stamped in each filename, sorts the files by year, applies only the renames whose `[firstyear,lastyear]` window covers that year, generates `int year`, and appends everything into one harmonized panel.
+v2.0.0 (2026) keeps that engine and its option set, raises the floor to Stata 16, replaces the deprecated `insheet` with `import delimited` (and reads Excel properly with `import excel`), and adds a harmonization layer. Agencies publish one file per year, and variable names change from year to year. A column called one thing in 2015 is renamed by 2020, so a naive append stacks unrelated variables. With `map()`, `combineall` extracts the 4-digit year stamped in each filename, sorts the files by year, applies only the renames whose `[firstyear,lastyear]` window covers that year, generates `int year`, and appends everything into one harmonized panel.
 
 The map CSV records the harmonization decisions, and each renamed variable has a characteristic, `char varname[source]`, recording the original name, source file, and year, so the source is stored in the panel itself. After stacking, `combineall` prints a harmonization table (each final variable by the years in which it has data) and lists any file where a mapped `oldname` was expected but absent. That absence is a report, not an error, unless you ask for `strict`.
 

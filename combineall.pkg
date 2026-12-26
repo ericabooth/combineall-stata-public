@@ -7,10 +7,10 @@ d or converts the files to .dta without combining them (convertonly). With
 d cmethod(append), map() applies a list of variable renames by year, for
 d yearly files whose variable names change: each rename is used only for
 d files whose 4-digit year is in the range that you give. The command then
-d creates the variable year, records the original name of each variable in
-d a characteristic, and prints a table of variables by year. strict stops
-d the run when a variable on the list is not found. The first version
-d dates from 2011.
+d creates the variable year, records the original name of each renamed
+d variable in a characteristic, and prints a table of variables by year.
+d strict stops the run when a variable on the list is not found. The first
+d version dates from 2011.
 d
 d Requires: Stata 16 or newer
 d

@@ -2,7 +2,7 @@
 {* *! version 2.0.8  27dec2026}{...}
 {viewerjumpto "Syntax" "combineall##syntax"}{...}
 {viewerjumpto "Description" "combineall##description"}{...}
-{viewerjumpto "Engine options" "combineall##engine"}{...}
+{viewerjumpto "Main options" "combineall##engine"}{...}
 {viewerjumpto "Harmonization options" "combineall##harmon"}{...}
 {viewerjumpto "The map file" "combineall##mapfile"}{...}
 {viewerjumpto "Stored results" "combineall##results"}{...}
@@ -15,7 +15,7 @@ help for {hi:combineall}{right:v2.0.8}
 {title:Title}
 
 {p2colset 5 20 22 2}{...}
-{p2col :{cmd:combineall} {hline 2}}Combine (append, merge, or joinby) or convert every file in a directory, with an optional vintage-aware harmonization layer{p_end}
+{p2col :{cmd:combineall} {hline 2}}Combine (append, merge, or joinby) or convert every file in a directory, with optional harmonization of variable names across yearly files{p_end}
 {p2colreset}{...}
 
 
@@ -28,30 +28,30 @@ help for {hi:combineall}{right:v2.0.8}
 {pstd}
 {it:filename} names the combined output dataset ({cmd:.dta} may be given or
 omitted).  If {cmd:using} is omitted, output goes to
-{cmd:combineall_output.dta} inside {cmd:directory()}.  Every option is
-optional, so a bare {cmd:combineall} is legal: it converts every
+{cmd:combineall_output.dta} inside {cmd:directory()}.  All options are
+optional.  Typed by itself, {cmd:combineall} converts every
 {cmd:.csv} file in the working directory to {cmd:.dta}.
 
 {synoptset 24 tabbed}{...}
-{synopthdr:engine options}
+{synopthdr:main options}
 {synoptline}
 {syntab:core}
 {synopt :{cmdab:cmeth:od(}{it:method}{cmd:)}}combine method: {cmd:append}, {cmd:merge}, {cmd:joinby}, or {cmd:convertonly} (the default){p_end}
 {synopt :{cmdab:d:irectory(}{it:path}{cmd:)}}folder containing the files to combine or convert; default is the working directory{p_end}
-{synopt :{cmdab:rep:lace}}overwrite the {cmd:using} output file if it exists{p_end}
+{synopt :{cmdab:rep:lace}}overwrite the {cmd:using} output file and any kept converted copies{p_end}
 {synopt :{cmdab:keep:converted}}keep the per-file converted {cmd:.dta} copies; implied by {cmd:cmethod(convertonly)}{p_end}
 
 {syntab:combine (append/merge/joinby)}
 {synopt :{cmdab:mt:ype(}{it:type}{cmd:)}}{help merge} type: {cmd:1:1} (default), {cmd:m:m}, {cmd:1:m}, or {cmd:m:1}{p_end}
 {synopt :{cmdab:mvar:s(}{it:varlist}{cmd:)}}key variables for {cmd:merge} or {cmd:joinby}; required with those methods{p_end}
 {synopt :{cmd:_merge}}create one match-status variable per combined file, named {cmd:_}{it:filestem}{p_end}
-{synopt :{it:other options}}options legal for {help append}, {help merge}, or {help joinby} pass through{p_end}
+{synopt :{it:other options}}any other option of {help append}, {help merge}, or {help joinby}{p_end}
 
 {syntab:file handling}
 {synopt :{cmdab:file:type(}{it:ext}{cmd:)}}extension of the input files: {cmd:csv} (default), {cmd:dta}, {cmd:txt}, {cmd:xlsx}, {cmd:xls}, {cmd:xml}, or any text extension{p_end}
 {synopt :{cmdab:fileid:(}{it:newvar}{cmd:)}}create {it:newvar} containing each observation's source filename{p_end}
 {synopt :{cmdab:delim:iter(}{it:char}{cmd:)}}{cmd:comma} (default), {cmd:tab}, or a delimiter character such as {cmd:";"}{p_end}
-{synopt :{cmdab:strictq:uotes}}skip the stray-quote rule: keep strict quote binding, no fallback{p_end}
+{synopt :{cmdab:strictq:uotes}}keep strict quote binding and skip the stray-quote rule, with no fallback{p_end}
 {synopt :{cmdab:pre:fix(}{it:string}{cmd:)}}{it:string} added to the beginning of each converted filename{p_end}
 {synopt :{cmdab:suf:fix(}{it:string}{cmd:)}}{it:string} added to the end of each converted filename{p_end}
 {synopt :{cmdab:tostr:ing}}{help tostring} every variable during conversion, using each variable's display format (lossy for numerics){p_end}
@@ -61,9 +61,9 @@ optional, so a bare {cmd:combineall} is legal: it converts every
 {synoptset 24 tabbed}{...}
 {synopthdr:harmonization options (v2.0.0; cmethod(append) only)}
 {synoptline}
-{synopt :{cmd:map(}{it:filename}{cmd:)}}CSV rename map with columns {it:oldname,newname,firstyear,lastyear}; activates the layer{p_end}
+{synopt :{cmd:map(}{it:filename}{cmd:)}}CSV rename map with columns {it:oldname,newname,firstyear,lastyear}; turns on harmonization{p_end}
 {synopt :{cmdab:y:ear(}{it:spec}{cmd:)}}how to extract the year from each filename: a starting position or a regular expression; default is the first 4-digit run 19{it:xx}/20{it:xx}{p_end}
-{synopt :{cmd:strict}}error (rather than report) when a mapped {it:oldname} is absent from a file its window covers{p_end}
+{synopt :{cmd:strict}}stop with an error, instead of a report, when a mapped {it:oldname} is absent from a file its window covers{p_end}
 {synoptline}
 
 
@@ -71,38 +71,37 @@ optional, so a bare {cmd:combineall} is legal: it converts every
 {title:Description}
 
 {pstd}
-{cmd:combineall} sweeps a directory and combines every file of one type into
-a single dataset.  Text files ({cmd:csv}, {cmd:txt}, and any other delimited
-extension), Excel files ({cmd:xlsx}/{cmd:xls}), and XML files are first
-converted to {cmd:.dta}; native {cmd:.dta} files are used directly.  The
-files are then combined by {help append}, {help merge}, or {help joinby},
-or simply converted and left in place with {cmd:cmethod(convertonly)}.
-The engine dates to 2011 (v1.0.0); its option set is unchanged apart from
-{opt strictquotes} (v2.0.2).
+{cmd:combineall} combines every file of one type in a directory into a single
+dataset.  Text files ({cmd:csv}, {cmd:txt}, and any other delimited extension),
+Excel files ({cmd:xlsx}/{cmd:xls}), and XML files are first converted to {cmd:.dta},
+and native {cmd:.dta} files are used directly.  The files are then combined by
+{help append}, {help merge}, or {help joinby}.  With
+{cmd:cmethod(convertonly)}, the files are converted and not combined.  The
+first version of {cmd:combineall} (v1.0.0) is from 2011.  Its options are
+unchanged, and {opt strictquotes} was added to them in v2.0.2.
 
 {pstd}
-v2.0.0 adds a harmonization layer for stacking yearly file releases, active
-under {cmd:cmethod(append)}.  Agencies publish one file per year, and
-element names mutate across vintages: a column called one thing in 2015 is
-renamed by 2020, so a naive append stacks unrelated variables.  With
-{cmd:map()}, {cmd:combineall} extracts the 4-digit year stamped in each
-filename, sorts the files by year, applies only the renames whose
-{it:[firstyear,lastyear]} window covers that year, generates {cmd:int year},
-and appends everything into one harmonized panel.
+v2.0.0 added options that harmonize variable names across yearly files under
+{cmd:cmethod(append)}.  Use them when an agency publishes one file per year and
+changes variable names along the way.  If a column has one name in 2015 and
+another by 2020, a plain append stacks unrelated variables.  With {cmd:map()},
+{cmd:combineall} takes the 4-digit year from each filename and sorts the files
+by year.  It applies only the renames whose {it:[firstyear,lastyear]} window
+covers that year, generates {cmd:int year}, and appends the files into one
+harmonized panel.
 
 {pstd}
-Under {cmd:map()}, the map CSV records the harmonization decisions, and each renamed
-variable has a {help char:characteristic},
-{cmd:char} {it:varname}{cmd:[source]}, recording the original name, source
-file, and year, so the source is stored in the panel itself.  After stacking,
-{cmd:combineall} prints a harmonization table (each final variable by the
-years in which it has data) and lists any file where a mapped {it:oldname}
-covered by the window was absent.  That absence is a report, not an error,
-unless you add {cmd:strict}.
+The map CSV is your record of the harmonization decisions.  Each renamed
+variable also has a {help char:characteristic}, {cmd:char}
+{it:varname}{cmd:[source]}, with the original name, source file, and year, so
+the source is stored in the panel.  After stacking, {cmd:combineall} prints a
+harmonization table (each final variable by the years in which it has data) and
+lists any file where a mapped {it:oldname} covered by the window was absent.  A
+missing {it:oldname} is an error only if you specify {cmd:strict}.
 
 
 {marker engine}{...}
-{title:Engine options}
+{title:Main options}
 
 {dlgtab:core options}
 
@@ -112,20 +111,21 @@ unless you add {cmd:strict}.
 converts each file to {cmd:.dta} in {cmd:directory()} and combines nothing.
 
 {phang}
-{opt directory(path)} names the folder containing the input files.  The
-default is the current working directory.  The output {cmd:using} file is
-excluded from the input list by name: any input file whose name, without
-its extension, matches the {cmd:using} file's name is skipped with a note,
-whatever folder the output is in.  So an output saved inside {cmd:directory()} is
-not re-consumed on a second run, but an output named after one of the
-inputs leaves that input out and, with {opt replace}, overwrites it when both
-are in the same folder.  An output name that differs from the name of a {cmd:.dta}
-input only in case stops the run with error 602 where the file system treats the two
-as one file (macOS and Windows).  Files are
-read in the order in which Stata lists the folder, which can differ between
-computers; {opt map()} sorts them by year.  A file name that Stata would change
-when it expands macros ({cmd:$} before a letter, an underscore, or a brace, or any
-backtick) stops the run with error 198.
+{opt directory(path)} names the folder containing the input files.  The default
+is the current working directory.  When the output is saved in this
+folder, an input file whose name, without its extension, matches the
+{cmd:using} file's name is skipped with a note, so the output is not read as an
+input on a second run.  If you name the output after one of the inputs in this
+folder, that input is left out and, if it is a {cmd:.dta} file and you add
+{opt replace}, overwritten.  An output name that differs from the name of a {cmd:.dta}
+input only in case stops the run with error 602 where the file system treats
+the two as one file (macOS and Windows).
+
+{pmore}
+Files are read in the order in which Stata lists the folder, which can differ
+between computers.  {opt map()} sorts them by year.  A file name that Stata
+would change when it expands macros ({cmd:$} before a letter, an underscore, or
+a brace, or any backtick) stops the run with error 198.
 
 {phang}
 {opt replace} overwrites the {cmd:using} output file.  Without it,
@@ -138,64 +138,69 @@ error 602 before it writes anything.  A copy never replaces another input
 file or the combined file, with or without {opt replace}.
 
 {phang}
-{opt keepconverted} keeps the intermediate converted {cmd:.dta} copies
-(named {it:prefix}{it:filestem}{it:suffix}{cmd:.dta}) after
-combining.  Without it the copies are temporary files, and the input files
-are only read.  Under {cmd:filetype(dta)}, use {cmd:prefix()} or {cmd:suffix()}
-with {opt keepconverted}: a copy that would have the name of its own source file
-replaces that file when {opt replace} is given.
-{cmd:cmethod(convertonly)} implies {cmd:keepconverted}; in v1.0.0 the two
-had to be specified together.
+{opt keepconverted} keeps the converted {cmd:.dta} copies (named
+{it:prefix}{it:filestem}{it:suffix}{cmd:.dta}) after combining.  Without it,
+the copies are temporary files, and the input files are only read.  Under
+{cmd:filetype(dta)}, use {cmd:prefix()} or {cmd:suffix()} with
+{opt keepconverted}: a copy that would have the name of its own source file
+replaces that file when {opt replace} is given.  {cmd:cmethod(convertonly)}
+implies {cmd:keepconverted}.  In v1.0.0 the two had to be specified together.
 
 {dlgtab:combine (append/merge/joinby) options}
 
 {phang}
-{opt mtype(type)} sets the {help merge} type ({cmd:1:1}, {cmd:m:m},
-{cmd:1:m}, or {cmd:m:1}).  Default {cmd:1:1}.
+{opt mtype(type)} sets the {help merge} type: {cmd:1:1} (the default),
+{cmd:m:m}, {cmd:1:m}, or {cmd:m:1}.
 
 {phang}
-{opt mvars(varlist)} names the key variables for {cmd:merge} or
-{cmd:joinby}; required with those methods.  The keys are string
-variables in the seed master, so they must be strings in every input
-file; see {help combineall##remarks:Remarks and limits}.
+{opt mvars(varlist)} names the key variables for {cmd:merge} or {cmd:joinby}
+and is required with those methods.  {cmd:combineall} starts from an empty
+dataset whose key variables are strings, so the keys must be strings in every
+input file.  See {help combineall##remarks:Remarks and limits}.
 
 {phang}
 {opt _merge} creates one match-status variable per combined file, named
-{cmd:_}{it:filestem} (via {cmd:gen()} for {cmd:merge}, {cmd:_merge()} for
-{cmd:joinby}).  File stems must therefore be valid variable-name material.
+{cmd:_}{it:filestem} (with {cmd:gen()} for {cmd:merge} and {cmd:_merge()} for
+{cmd:joinby}).  The file stems must therefore be valid in variable names.
 
 {phang}
-Any other option legal for {help append}, {help merge}, or {help joinby}
-passes through, for example {cmd:unmatched(both)} for {cmd:joinby}.
-{cmd:cmethod(convertonly)} accepts no other options.
-Option names that {cmd:combineall} uses itself are not passed on: {cmd:replace}
-always means overwrite the {cmd:using} output, so {cmd:merge}'s
-{cmd:update replace} reaches {help merge} as {cmd:update} alone.  Each file
-is merged onto an empty seed, so {cmd:merge}'s {cmd:keep(match)} leaves no
-rows; filter on the {cmd:_}{it:filestem} match variables afterward instead.
+Any other option of {help append}, {help merge}, or {help joinby} is passed to
+that command, for example {cmd:unmatched(both)} for {cmd:joinby}.
+{cmd:cmethod(convertonly)} accepts no other options.  Option names that
+{cmd:combineall} uses itself are not passed on: {cmd:replace} always means
+overwrite the {cmd:using} output, so {cmd:merge}'s {cmd:update replace} reaches
+{help merge} as {cmd:update} alone.  Because the merge starts from an empty
+dataset, {cmd:merge}'s {cmd:keep(match)} leaves no rows.  Filter on the
+{cmd:_}{it:filestem} match variables afterward instead.
 
 {dlgtab:file-handling options}
 
 {phang}
 {opt filetype(ext)} sets which files are read, by extension.  A file whose
-extension differs only in upper or lower case, such as {cmd:B.CSV}, is not read, and
-a note names it.  Hidden {cmd:._} files and Excel {cmd:~$} lock files are skipped.
+extension differs only in upper or lower case, such as {cmd:B.CSV}, is not
+read, and a note names it.  Hidden {cmd:._} files and Excel {cmd:~$} lock files
+are skipped.
+
+{pmore}
 {cmd:csv} (default), {cmd:txt}, {cmd:raw}, {cmd:out}, {cmd:log}, and any
-unrecognized extension are read with {help import delimited}
-({cmd:bindquote(strict)}, so a quoted field that contains a line break,
-such as a free-text survey answer, stays in one cell; v2.0.1 and earlier
-split such a field into extra rows; see {opt strictquotes} for the
-stray-quote rule).  The first row is read as variable names when some column
-below it contains numbers.  When every column is text, {help import delimited}
-cannot distinguish names from data on its own; {cmd:combineall} then uses the first
-row as variable names when every cell of that row is non-blank text that is
-not a number (v2.0.2 and earlier named such columns {cmd:v1}, {cmd:v2}, ...
-and kept the header as the first observation).  A text file with no header
-row whose first row is all text is read the same way, so give it a header
-row;
-{cmd:xlsx}/{cmd:xls} with {help import excel} ({cmd:firstrow});
-{cmd:xml} with {help xmluse}; {cmd:dta} with {help use}.  (v1.0.0 used
-{cmd:insheet} and read {cmd:xls} as text; v2.0.0 reads Excel properly.)
+unrecognized extension are read with {help import delimited} and
+{cmd:bindquote(strict)}, so a quoted field that contains a line break, such as
+a free-text survey answer, stays in one cell (v2.0.1 and earlier split such a
+field into extra rows).  See {opt strictquotes} for the stray-quote rule.
+
+{pmore}
+The first row of a text file is read as variable names when some column below
+it contains numbers.  When every column is text, {help import delimited} cannot
+distinguish names from data on its own.  {cmd:combineall} then uses the first
+row as variable names when every cell of that row is non-blank text that is not
+a number (v2.0.2 and earlier named such columns {cmd:v1}, {cmd:v2}, ... and
+kept the header as the first observation).  A text file with no header row
+whose first row is all text is read the same way, so give it a header row.
+
+{pmore}
+{cmd:xlsx} and {cmd:xls} files are read with {help import excel}
+({cmd:firstrow}), {cmd:xml} files with {help xmluse}, and {cmd:dta} files with
+{help use}.  (v1.0.0 used {cmd:insheet} and read {cmd:xls} as text.)
 
 {phang}
 {opt fileid(newvar)} creates {it:newvar} containing each observation's
@@ -207,73 +212,71 @@ variable of that name with other contents, {cmd:combineall} stops with r(110).
 {cmd:tab}, or a character such as {cmd:";"}.
 
 {phang}
-{opt strictquotes} skips the stray-quote rule for delimited text: each file
-is read with {cmd:bindquote(strict)}, with no check and no fallback to loose
-binding.  It applies to every delimited file in the run and to the
-{cmd:map()} CSV.
+{opt strictquotes} reads each delimited text file with {cmd:bindquote(strict)}
+and skips the stray-quote rule described below, so there is no check and no
+fallback to loose binding.  It applies to every delimited file in the run and
+to the {cmd:map()} CSV.
 
 {pstd}
-{bf:The stray-quote rule.}  Delimited text (and the {cmd:map()} CSV) is read
-once with {cmd:bindquote(strict)}, so a quoted field may contain the
-delimiter or a line break and stays one cell.  Strict binding also treats one
-unmatched double quote, such as the inch mark in {cmd:1,5" screen,10}, as the
-start of a quoted field, so the rows after it can fold into a single cell with
-no error.  Unless {opt strictquotes} is given, {cmd:combineall} checks the
-strict result:
+The stray-quote rule applies to delimited text and to the {cmd:map()} CSV.
+Each file is read once with {cmd:bindquote(strict)}, so a quoted field may
+contain the delimiter or a line break and stays one cell.  Strict binding also
+treats one unmatched double quote, such as the inch mark in
+{cmd:1,5" screen,10}, as the start of a quoted field, so later rows can fold
+into one cell with no error.  Unless {opt strictquotes} is given,
+{cmd:combineall} checks the strict result:
 
 {p 8 10 2}
 o  If no string cell contains a line break, the strict result is kept.  The
 file is read once and nothing is printed.{p_end}
 {p 8 10 2}
-o  Otherwise each cell that contains a line break is split at its line
-breaks.  A line after the first {it:looks like a data row} when it contains at
-least {it:k}-1 delimiters, where {it:k} is the number of columns of the strict
-read and the delimiter is the one set by {opt delimiter()}.  When {it:k} <= 2
-that test is too weak, so the line must also start with an id-like token
-(digits, optionally after up to four letters and a {cmd:_} or {cmd:-}, such as
-{cmd:17}, {cmd:Q12}, {cmd:id_003}, or {cmd:2024-001}), and the first column of
-the file must contain such values.{p_end}
+o  Otherwise each cell that contains a line break is split at its line breaks.
+A line after the first {it:looks like a data row} when it contains at least
+{it:k}-1 delimiters, where {it:k} is the number of columns of the strict read
+and the delimiter is the one set by {opt delimiter()}.  If {it:k} <= 2 then the
+line must also start with an id-like token (digits, optionally after up to four
+letters and a {cmd:_} or {cmd:-}, such as {cmd:17}, {cmd:Q12}, {cmd:id_003}, or
+{cmd:2024-001}), and the first column of the file must contain such
+values.{p_end}
 {p 8 10 2}
-o  If any line looks like a data row, a stray quote joined rows.
-{cmd:combineall} prints a warning that names the file, the row and column of
-the strict read where the joined cell starts, and the strict and loose row
-counts, then reads the file again with the default loose binding and keeps
-that result.  Every row survives, but the cell that contains the stray quote runs
-to the end of its line, so repair that line upstream.{p_end}
+o  If any line looks like a data row, {cmd:combineall} reads the file again with
+the default loose binding and keeps that result.  A warning names the file, the
+row and column of the strict read where the joined cell starts, and the strict
+and loose row counts.  Every row is kept, but the cell that contains the stray
+quote runs to the end of its line, so correct that line in the source
+file.{p_end}
 {p 8 10 2}
 o  If no line looks like a data row, the line breaks are genuine multi-line
-text, such as a free-text survey answer: the strict result is kept and nothing
+text, such as a free-text survey answer.  The strict result is kept and nothing
 is printed.{p_end}
 
 {pstd}
 A file with both a genuine multi-line field and a stray quote gets the warning
-and the loose result: the stray-quote reading wins, so the multi-line field
-splits too.  Repair the stray quote upstream.  A genuine multi-line field whose
-later line happens to contain {it:k}-1 delimiters (for example, a second line with
-two commas in a three-column file) is also read as a stray quote; specify
-{opt strictquotes} for such a file.
+and the loose result, so the multi-line field is split too.  Correct the stray
+quote in the source file.  A genuine multi-line field whose later line happens
+to contain {it:k}-1 delimiters (for example, a second line with two commas in a
+three-column file) is also read as a stray quote.  Specify {opt strictquotes}
+for such a file.
 
 {phang}
-{opt prefix(string)} and {opt suffix(string)} decorate the converted
-filenames, which is how you keep converted copies from colliding with
-existing files.  Periods are removed from both.
+{opt prefix(string)} and {opt suffix(string)} add text before and after the
+names of the converted files.  Use them when a converted copy would otherwise
+have the name of an existing file.  Periods are removed from both.
 
 {phang}
-{opt tostring} converts every variable to string during conversion, for
-files whose types differ across sources.  The conversion is lossy for
-numeric variables.  Each variable is passed to
-{help tostring:tostring} {it:varname}{cmd:, force replace usedisplayformat},
-and {cmd:usedisplayformat} is the catch: a value is written as its display
-format renders it, not at full numeric precision.  A double with the value 1/3
-under the default {cmd:%10.0g} format becomes the string {cmd:.33333333},
-and {help destring} cannot recover the digits that were dropped.
-A variable that holds whole numbers only and has a general format keeps every
-digit, so a ten-digit id is written in full.
-{cmd:force} allows that lossy conversion to proceed, and {cmd:combineall}
-runs the conversion quietly, so {cmd:tostring}'s own loss-of-information
-message is never displayed.  Reserve {cmd:tostring} for identifier-like
-columns whose storage type differs across files, not for measured
-quantities you intend to analyze at full precision.
+{opt tostring} converts every variable to string during conversion, for files
+whose types differ across sources.  The conversion is lossy for numeric
+variables.  Each variable is passed to {help tostring:tostring}
+{it:varname}{cmd:, force replace usedisplayformat}, so a value is written as
+its display format renders it, not at full numeric precision.  A double with
+the value 1/3 under the default {cmd:%10.0g} format becomes the string {cmd:.33333333},
+and {help destring} cannot recover the digits that were dropped.  A variable
+that contains whole numbers only and has a general format keeps every digit, so
+a ten-digit id is written in full.  {cmd:force} allows the lossy conversion to
+proceed, and {cmd:tostring}'s own loss-of-information message is not shown.
+Use {opt tostring} for identifier-like columns whose storage type differs
+across files, not for measured quantities that you intend to analyze at full
+precision.
 
 {phang}
 {opt xmlopts(options)} passes options to {help xmluse}, for example
@@ -284,33 +287,32 @@ quantities you intend to analyze at full precision.
 {title:Harmonization options (v2.0.0)}
 
 {pstd}
-These options require {cmd:cmethod(append)}; combining them with any other
-method is an error (198).  {cmd:year()} and {cmd:strict} additionally
-require {cmd:map()}.
+These options require {cmd:cmethod(append)}; any other method stops with error
+198.  {cmd:year()} and {cmd:strict} also require {cmd:map()}.
 
 {phang}
-{opt map(filename)} names the rename map, a plain CSV described under
-{help combineall##mapfile:The map file} below.  Specifying {cmd:map()}
-activates the whole layer: year extraction, year-order sorting,
-vintage-window renames, the {cmd:year} variable, {cmd:[source]} provenance
-characteristics, and the harmonization table.  A map containing only the
-header row stamps {cmd:year} without renaming anything.
+{opt map(filename)} names the rename map, a CSV file described under
+{help combineall##mapfile:The map file} below.  {cmd:map()} turns on year
+extraction, sorting by year, the renames for each year, the {cmd:year}
+variable, the {cmd:[source]} characteristics, and the harmonization table.  A
+map that contains only the header row adds {cmd:year} and renames nothing.
 
 {phang}
 {opt year(spec)} controls year extraction from each filename (extension
 excluded).  By default the first 4-digit run beginning 19 or 20 is used, so
-{cmd:tapr_2019_campus.csv} yields 2019.  Two overrides are available:{p_end}
-{phang2}{it:a number} is a 1-based starting position; {cmd:year(14)} reads 4
+{cmd:tapr_2019_campus.csv} yields 2019.  To override the default, specify one
+of the following:{p_end}
+{phang2}{it:a number} is a 1-based starting position.  {cmd:year(14)} reads 4
 characters starting at position 14 of the filename.{p_end}
 {phang2}{it:anything else} is treated as a regular expression
 (ICU/{help ustrregexm} syntax).  If it contains a capture group, group 1 is
-the year; otherwise the whole match is.  Example:
+the year.  Otherwise the whole match is the year.  Example:
 {cmd:year("run_([0-9][0-9][0-9][0-9])")}.{p_end}
 
 {phang}
-{opt strict} turns the absent-{it:oldname} report into an error (111).  Use
-it when the map is a contract: every file whose year is covered by a window
-must contain that {it:oldname}.
+{opt strict} stops the run with error 111 when a mapped {it:oldname} is absent
+from a file its window covers, instead of reporting it.  Use it when every file
+whose year is covered by a window must contain that {it:oldname}.
 
 
 {marker mapfile}{...}
@@ -324,21 +326,20 @@ The map is a CSV with a header row and four columns:{p_end}
 {p 8 8 2}{cmd:mscore,mathscore,2019,2019}{p_end}
 
 {pstd}
-A row means: in files whose year falls inside {it:[firstyear,lastyear]},
-rename {it:oldname} to {it:newname}.  A blank {it:firstyear} or
-{it:lastyear} leaves that end open, so the first row above reads: through
-2020, {cmd:enroll_cnt} is what {cmd:enrollment} was called.  Rows apply in
-file order; once an {it:oldname} is renamed in a file, later rows naming
-the same {it:oldname} are skipped for that file.  A row whose {it:oldname}
-equals its {it:newname} simply checks that the variable is present (useful with
-{cmd:strict}).
+In files whose year falls inside {it:[firstyear,lastyear]}, each row renames
+{it:oldname} to {it:newname}.  A blank {it:firstyear} or {it:lastyear} leaves
+that end open, so the first row above renames {cmd:enroll_cnt} to
+{cmd:enrollment} in files through 2020.  Rows apply in the order of the map
+file.  Once an {it:oldname} is renamed in a file, later rows naming the same
+{it:oldname} are skipped for that file.  A row whose {it:oldname} equals its
+{it:newname} checks that the variable is present (useful with {cmd:strict}).
 
 {pstd}
-Matching is exact and case-sensitive.  The variable names of text files are read in
-lower case, as {help import delimited} does, so write {it:oldname} in lower case for
-them; {cmd:.dta} and Excel files keep the case of their names.  Keep the map
-file outside {cmd:directory()} (or use a different extension than
-{cmd:filetype()}), or it will be swept up as an input file.
+Matching is exact and case-sensitive.  The variable names of text files are
+read in lower case, as {help import delimited} does, so write {it:oldname} in
+lower case for them.  {cmd:.dta} and Excel files keep the case of their names.
+Keep the map file outside {cmd:directory()} (or use a different extension than
+{cmd:filetype()}), or it will be read as an input file.
 
 
 {marker results}{...}
@@ -358,15 +359,14 @@ file outside {cmd:directory()} (or use a different extension than
 {title:Examples}
 
 {pstd}
-Each block below is self-contained.  It builds its own input files from
-{help sysuse:sysuse auto}, creates the folders it writes into, and runs as
-shown in an empty working directory.  Stata does not create directories on
-demand, so a {help mkdir} precedes every block that writes into a
-subdirectory; {cmd:capture} is used so a block also survives a second run,
-when the folder already exists.
+Each block below builds its own input files from {help sysuse:sysuse auto},
+creates the folders it writes into, and runs as shown in an empty working
+directory.  Stata does not create directories on demand, so a {help mkdir}
+precedes every block that writes into a subdirectory.  {cmd:capture} lets you
+rerun a block after its folders exist.
 
-{pstd}{bf:Convert every CSV in a folder to .dta} (converted copies are
-named {cmd:z}{it:name}{cmd:.dta}):{p_end}
+{pstd}Convert every CSV file in a folder to {cmd:.dta}, with converted copies
+named {cmd:z}{it:name}{cmd:.dta}:{p_end}
 
 {phang2}{cmd:. capture mkdir "raw"}{p_end}
 {phang2}{cmd:. sysuse auto, clear}{p_end}
@@ -375,8 +375,8 @@ named {cmd:z}{it:name}{cmd:.dta}):{p_end}
 {phang2}{cmd:. export delimited using "raw/cars_2020.csv", replace}{p_end}
 {phang2}{cmd:. combineall, cmethod(convertonly) directory("raw/") prefix(z) replace}{p_end}
 
-{pstd}{bf:Append every .dta file in a folder}, tagging each row with its
-source file:{p_end}
+{pstd}Append every {cmd:.dta} file in a folder and tag each row with its source
+file:{p_end}
 
 {phang2}{cmd:. capture mkdir "pieces"}{p_end}
 {phang2}{cmd:. capture mkdir "built"}{p_end}
@@ -386,8 +386,8 @@ source file:{p_end}
 {phang2}{cmd:. save "pieces/part2.dta", replace}{p_end}
 {phang2}{cmd:. combineall using "built/all.dta", cmethod(append) directory("pieces/") filetype(dta) fileid(srcfile) replace}{p_end}
 
-{pstd}{bf:Merge every file on a string key}, with one match-status variable
-per file.  The key must be a string in every input file:{p_end}
+{pstd}Merge every file on a string key, with one match-status variable per
+file.  The key must be a string in every input file:{p_end}
 
 {phang2}{cmd:. capture mkdir "keys"}{p_end}
 {phang2}{cmd:. capture mkdir "built"}{p_end}
@@ -401,10 +401,10 @@ per file.  The key must be a string in every input file:{p_end}
 {phang2}{cmd:. save "keys/mileage.dta", replace}{p_end}
 {phang2}{cmd:. combineall using "built/wide.dta", cmethod(merge) directory("keys/") filetype(dta) mvars(campusid) _merge replace}{p_end}
 
-{pstd}{bf:Stack yearly vintages with a rename map.}  Build two small yearly
-files whose price column changes name, write a map, and stack.
-The 2019 file calls the column {cmd:price}; the 2020 vintage renamed it
-{cmd:price_usd}, and the map folds it back:{p_end}
+{pstd}Stack yearly files with a rename map.  This block builds two small yearly
+files whose price column changes name, writes a map, and stacks the files.  The
+column is {cmd:price} in the 2019 file and {cmd:price_usd} in the 2020 file,
+and the map renames it back to {cmd:price}:{p_end}
 
 {phang2}{cmd:. capture mkdir "raw"}{p_end}
 {phang2}{cmd:. capture mkdir "built"}{p_end}
@@ -424,10 +424,10 @@ The 2019 file calls the column {cmd:price}; the 2020 vintage renamed it
 {phang2}{cmd:. char list price[source]}{p_end}
 {phang2}{cmd:. tabulate year}{p_end}
 
-{pstd}{bf:Filenames where the year is not the first 4-digit run.}  The
-default extractor would read 2020 out of {cmd:batch2020run_2019.csv}, which
-is the batch identifier rather than the year.  A starting position and an
-explicit regular expression both pick out 2019 instead:{p_end}
+{pstd}Read the year when it is not the first 4-digit run in the filename.  By
+default {cmd:combineall} would read 2020 from {cmd:batch2020run_2019.csv}, but
+2020 is part of the batch identifier.  A starting position and a regular
+expression both give 2019:{p_end}
 
 {phang2}{cmd:. capture mkdir "pos"}{p_end}
 {phang2}{cmd:. capture mkdir "built"}{p_end}
@@ -443,10 +443,10 @@ explicit regular expression both pick out 2019 instead:{p_end}
 {phang2}{cmd:. combineall using "built/p", cmethod(append) directory("pos/") map("posmap.csv") year(14) replace}{p_end}
 {phang2}{cmd:. combineall using "built/p", cmethod(append) directory("pos/") map("posmap.csv") year("run_([0-9][0-9][0-9][0-9])") replace}{p_end}
 
-{pstd}{bf:Insist the map is fully satisfied.}  A map row whose {it:oldname}
+{pstd}Stop when a mapped variable is absent.  A map row whose {it:oldname}
 equals its {it:newname} checks that the variable is present.  With
-{cmd:strict}, a file whose year the window covers but which lacks that
-variable stops the run with error 111 instead of producing a report:{p_end}
+{cmd:strict}, a file whose year the window covers but which lacks that variable
+stops the run with error 111 instead of being reported:{p_end}
 
 {phang2}{cmd:. capture mkdir "contract"}{p_end}
 {phang2}{cmd:. capture mkdir "built"}{p_end}
@@ -466,68 +466,68 @@ variable stops the run with error 111 instead of producing a report:{p_end}
 {title:Remarks and limits}
 
 {pstd}
-{bf:Output goes to the using file; memory is untouched.}  Unlike commands
-that leave results in memory, {cmd:combineall} preserves and restores your
-current data and writes the combined dataset to disk.  Load it with
-{cmd:use} afterward.
+{cmd:combineall} writes the combined dataset to disk, and your data in memory
+are preserved and restored.  Load the combined dataset with {cmd:use}
+afterward.
 
 {pstd}
-{bf:Appends use force.}  The 2011 engine appends with {cmd:force}, so a
-variable that is string in one file and numeric in another is coerced (the
-offending values become missing) rather than stopping with an error, including under
-{cmd:map()}.  A note names each such variable and its file.  A
-variable that has no values in the files read so far takes the type of the next
-file, so no values are lost.  Check the
-harmonization table for unexpected gaps.  Importing everything as strings
-with {cmd:tostring} and then applying {help destring} deliberately is one
-way around the coercion, but that round trip is itself lossy.
+Appends have used {cmd:force} since 2011.  A variable that is string in one
+file and numeric in another is therefore coerced (the offending values become
+missing) and the run does not stop with an error.  This holds under {cmd:map()}
+too.  A note names each such variable and its file.  A variable that has no
+values in the files read so far takes the type of the next file, so no values
+are lost.  Check the harmonization table for unexpected gaps.
+
+{pstd}
+To avoid the coercion, you can import everything as strings with {cmd:tostring}
+and then apply {help destring}, but that conversion is itself lossy.
 {cmd:tostring} is run with {cmd:usedisplayformat}, so a numeric value is
-written as its display format renders it and the digits beyond it are gone
-before {cmd:destring} ever sees the column (see
-{help combineall##engine:tostring} above).  Reserve that route for
-identifier-like columns.
+written as its display format renders it, and the digits beyond it are lost
+before you run {cmd:destring} (see {help combineall##engine:tostring} above).
+Do this only for identifier-like columns.
 
 {pstd}
-{bf:Merge and joinby keys must be strings.}  The engine seeds an empty
-master whose key variables are strings; a numeric key in
-the input files stops the first merge with a type mismatch (r(106)).
-Convert keys to string in the sources, or combine with
-{cmd:cmethod(append)} and reshape afterward.
+The keys for {cmd:merge} and {cmd:joinby} must be strings.  {cmd:combineall}
+starts from an empty dataset whose key variables are strings, so a numeric key
+in the input files stops the first merge with a type mismatch (r(106)).
+Convert keys to string in the sources, or combine with {cmd:cmethod(append)}
+and reshape afterward.
 
 {pstd}
-{bf:joinby needs unmatched(both).}  Because the seed master matches
-nothing, a plain {cmd:joinby} drops everything.  Pass
-{cmd:unmatched(both)} (as the 2011 examples did); {cmd:combineall} removes
-the seed row itself before saving.
+{cmd:joinby} needs {cmd:unmatched(both)}.  The empty starting dataset matches
+nothing, so a plain {cmd:joinby} drops everything.  {cmd:combineall} removes
+the placeholder row of the starting dataset before saving.
 
 {pstd}
-{bf:Input files are only read}, also under {cmd:filetype(dta)}.  To change
+Input files are only read, also under {cmd:filetype(dta)}.  To change
 {cmd:.dta} files in place, use {cmd:cmethod(convertonly)} or {opt keepconverted}
 with {opt replace} and no {cmd:prefix()} or {cmd:suffix()}.
 
 {pstd}
-{bf:Long numbers and leading zeros in text files.}  A column of digits is read as
-a number, so {cmd:00501} becomes 501, and a whole number with more than about 16
-digits is rounded.  {helpb convertanything} (SSC) keeps such columns as text.
+In text files, a column of digits is read as a number, so {cmd:00501} becomes
+501, and a whole number with more than about 16 digits is rounded.
+{helpb convertanything} (SSC) keeps such columns as text.
 
 {pstd}
-{bf:Excel files and value labels.}  Only the first sheet of a workbook is read.
-When files define a value label of the same name differently, the definition from
-the first file is kept, as with {help append}.
+Only the first sheet of an Excel workbook is read.
 
 {pstd}
-{bf:One year per file.}  The harmonization layer stamps one year per file,
-taken from the filename; files containing multiple years should be split
-upstream.  A file that already contains a variable named {cmd:year} stops
-with an error and a hint to move it aside with a map row.
+When files define a value label of the same name differently, the definition
+from the first file is kept, as with {help append}.
 
 {pstd}
-{bf:If the run stops with an error}, the {cmd:using} file is not written, and an
+With {cmd:map()}, each file has one year, taken from the filename.  Split files
+that contain multiple years before you run {cmd:combineall}.  A file that
+already contains a variable named {cmd:year} stops the run with an error and a
+hint to rename that variable with a map row.
+
+{pstd}
+If the run stops with an error, the {cmd:using} file is not written, and an
 earlier {cmd:using} file stays as it was.
 
 {pstd}
-{bf:Not yet handled:} recursing into subdirectories, and filenames whose
-stems are not valid tokens for the {cmd:_merge} variable names.
+Subdirectories are not read, and filenames whose stems are not valid in the
+{cmd:_merge} variable names are not yet handled.
 
 
 {title:Companion book}
@@ -560,4 +560,4 @@ the harmonization options.  MIT-licensed.
 
 {p 4 8 2}On-line: help for {help append}, {help merge}, {help joinby},
 {help import delimited}, {help import excel}, {help xmluse}, {help char},
-{help use}
+{help use}{p_end}
